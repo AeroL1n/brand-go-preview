@@ -558,9 +558,34 @@ function measureControls() {
   }
   return groups;
 }
-// Only old, detached controls from the visible portion need an exit animation.
-// Reuse them to preserve their canvas frames, isolated from live form queries.
-function leaveRow({node,rect}, pane) {
+// Layout and hit testing are final before the first frame. Animate only
+// paint: never change a live control's coordinates, clip or scroll extent.
+function paintZoneChange(zone, delta) {
+  if (Math.abs(delta) <= 1) return;
+  const duration = 180;
+  if (workspace.dataset.layout === 'two') {
+    // The existing card background is a non-interactive pseudo-element.
+    // A fading shadow can extend below it without adding scrollable overflow.
+    const edge = Math.min(16, Math.abs(delta));
+    const frames = delta > 0
+      ? {clipPath:['inset(0 0 '+edge+'px round 16px)','inset(0 0 0px round 16px)']}
+      : {boxShadow:['0 '+edge+'px 0 #fafafa','0 0px 0 #fafafa00']};
+    motionTween(zone, frames, {duration,pseudoElement:'::before'});
+  }
+  const controls = zone.querySelector('.zone-controls');
+  if (delta <= 0 || !controls?.childElementCount) return;
+  // A soft edge reveals the last part of growing groups in either layout.
+  // Unlike a clip on the live rows, an alpha mask does not change hit testing.
+  const mask = 'linear-gradient(#000 calc(50% - 24px),rgba(0,0,0,.42) 50%)';
+  const reveal = Math.min(64,delta);
+  motionTween(controls, {
+    maskImage:[mask,mask], maskSize:['100% calc(200% + 48px)','100% calc(200% + 48px)'],
+    maskPosition:['0 -'+reveal+'px','0 0px']
+  },{duration});
+}
+
+// Reuse detached artwork only. The temporary rows cannot take clicks or focus.
+function leaveRow({node,rect}, pane, shrink) {
   if (node.isConnected || rect.bottom <= pane.top || rect.top >= pane.bottom) return;
   const exit = el('div','motion-zones motion-exit');
   exit.inert = true;
@@ -574,7 +599,9 @@ function leaveRow({node,rect}, pane) {
   holder.append(node);
   exit.append(holder);
   configurationContent.append(exit);
-  const fade = motionTween(exit, {opacity:[.7,0]},{duration:105,fill:'forwards'});
+  const frames = {opacity:[.62,0]};
+  if (shrink) frames.clipPath = ['inset(0 0 0px)','inset(0 0 '+Math.min(32,rect.height)+'px)'];
+  const fade = motionTween(exit,frames,{duration:95,easing:'ease-out',fill:'forwards'});
   fade.finished.then(()=>exit.remove(),()=>exit.remove());
 }
 function beforeThemeChange() {
@@ -587,18 +614,20 @@ function beforeThemeChange() {
     for (const [key, {node,rect,rows}] of next) {
       const old = previous.get(key);
       if (!old || !rect.height) continue;
-      // Commit hit targets at their final coordinates. Only opacity changes during a switch.
-      for (const [id,row] of old.rows) if (!rows.has(id)) leaveRow(row,pane);
+      const delta = rect.height - old.rect.height;
+      if (rect.top < pane.bottom && rect.bottom > pane.top) paintZoneChange(node,delta);
+      for (const [id,row] of old.rows) if (!rows.has(id)) leaveRow(row,pane,delta < -1);
       let entered = 0;
       for (const [id,row] of rows) {
+        if (row.rect.top >= pane.bottom || row.rect.bottom <= pane.top) continue;
         const prior = old.rows.get(id);
         if (prior) {
           if (Math.abs(prior.rect.top - row.rect.top) > 1) {
-            motionTween(row.node,{opacity:[.55,1]},{duration:145});
+            motionTween(row.node,{opacity:[.58,1]},{duration:125});
           }
-        } else if (row.rect.top < pane.bottom && row.rect.bottom > pane.top) {
-          motionTween(row.node,{opacity:[.15,1]},{
-            delay:Math.min(entered++,2)*20,duration:160,fill:'backwards'
+        } else {
+          motionTween(row.node,{opacity:[.12,1]},{
+            delay:Math.min(entered++,2)*15,duration:150,easing:'ease-in-out',fill:'backwards'
           });
         }
       }
