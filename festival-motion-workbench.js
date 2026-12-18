@@ -2638,10 +2638,7 @@ function alignEditor(top) {
 }
 // Anchor the section the user actually opened, even if shared controls move
 // into or out of it. Read the final layout without any earlier compensation.
-let spacedSection;
 function clearHeadingSpace() {
-  if (spacedSection) spacedSection.style.marginBlockStart = '';
-  spacedSection = null;
   motionConfiguration.style.paddingBlockEnd = '';
 }
 function pinHeading(area) {
@@ -2653,7 +2650,8 @@ function pinHeading(area) {
   return () => {
     clearHeadingSpace();
     if (!pane.clientHeight) return;
-    const target = pane.scrollTop + relativeTop() - anchor;
+    // Never create space above a group: at the top edge the natural layout wins.
+    const target = Math.max(0, pane.scrollTop + relativeTop() - anchor);
     // A compact full set with no local options should expose its shared controls.
     if (pane.scrollHeight <= pane.clientHeight + 1 &&
         areas.every(key => !preview[key].controls.childElementCount)) {
@@ -2665,15 +2663,11 @@ function pinHeading(area) {
       const margin = parseFloat(getComputedStyle(pane).paddingBottom) || 0;
       const end = motionConfiguration.getBoundingClientRect().bottom + margin;
       const room = end - pane.getBoundingClientRect().top + pane.scrollTop - pane.clientHeight;
-      if (target < 0) {
-        // Never move the first section away from the top of its scrollport.
-        spacedSection = section;
-        section.style.marginBlockStart = -target + 'px';
-      } else if (target > room && target > 0) {
+      if (target > room && target > 0) {
         motionConfiguration.style.paddingBlockEnd = (target - room) + 'px';
       }
     }
-    pane.scrollTo({top: Math.max(0,target), behavior:'instant'});
+    pane.scrollTo({top: target, behavior:'instant'});
   };
 }
 // Consume only the extra space scrolled past. It cannot accumulate over switches.
@@ -2681,14 +2675,8 @@ function releaseHeadingSpace() {
   const pane = configurationContent;
   const style = motionConfiguration.style;
   if (motionConfiguration.hidden || !pane.clientHeight) return;
-  const start = parseFloat(spacedSection?.style.marginBlockStart);
   const end = parseFloat(style.paddingBlockEnd);
-  if (start && pane.scrollTop > 0) {
-    const used = Math.min(start, pane.scrollTop);
-    const top = pane.scrollTop - used;
-    spacedSection.style.marginBlockStart = used < start ? (start - used) + 'px' : '';
-    pane.scrollTop = top;
-  } else if (end) {
+  if (end) {
     const used = pane.scrollHeight - pane.clientHeight - pane.scrollTop;
     if (used > .5) style.paddingBlockEnd = used < end ? (end - used) + 'px' : '';
   }
