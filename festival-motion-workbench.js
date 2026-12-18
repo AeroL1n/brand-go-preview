@@ -558,52 +558,57 @@ function measureControls() {
   }
   return groups;
 }
-// Layout and hit testing are final before the first frame. Animate only
-// paint: never change a live control's coordinates, clip or scroll extent.
-function paintZoneChange(zone, delta) {
-  if (Math.abs(delta) <= 1) return;
-  const duration = 180;
-  if (workspace.dataset.layout === 'two') {
-    // The existing card background is a non-interactive pseudo-element.
-    // A fading shadow can extend below it without adding scrollable overflow.
-    const edge = Math.min(16, Math.abs(delta));
-    const frames = delta > 0
-      ? {clipPath:['inset(0 0 '+edge+'px round 16px)','inset(0 0 0px round 16px)']}
-      : {boxShadow:['0 '+edge+'px 0 #fafafa','0 0px 0 #fafafa00']};
-    motionTween(zone, frames, {duration,pseudoElement:'::before'});
-  }
-  const controls = zone.querySelector('.zone-controls');
-  if (delta <= 0 || !controls?.childElementCount) return;
-  // A soft edge reveals the last part of growing groups in either layout.
-  // Unlike a clip on the live rows, an alpha mask does not change hit testing.
-  const mask = 'linear-gradient(#000 calc(50% - 24px),rgba(0,0,0,.42) 50%)';
-  const reveal = Math.min(64,delta);
-  motionTween(controls, {
-    maskImage:[mask,mask], maskSize:['100% calc(200% + 48px)','100% calc(200% + 48px)'],
-    maskPosition:['0 -'+reveal+'px','0 0px']
-  },{duration});
-}
-
-// Reuse detached artwork only. The temporary rows cannot take clicks or focus.
-function leaveRow({node,rect}, pane, shrink) {
-  if (node.isConnected || rect.bottom <= pane.top || rect.top >= pane.bottom) return;
-  const exit = el('div','motion-zones motion-exit');
-  exit.inert = true;
-  exit.setAttribute('aria-hidden','true');
-  const holder = el('div','zone-controls');
-  for (const item of [node,...node.querySelectorAll('[id]')]) item.removeAttribute('id');
-  Object.assign(exit.style,{
-    top: rect.top - pane.top + configurationContent.scrollTop + 'px',
-    left: rect.left - pane.left + 'px', width: rect.width+'px', height:Math.min(rect.height,pane.bottom-rect.top)+'px',
+// Keep all hit targets at their final layout positions. Only the inert
+// visual copy moves, clipped to the scroll pane so it can't extend the page.
+const reflowMs = 180;
+function slideArtwork({node,rect}, pane, shift) {
+  const top = Math.max(pane.top,rect.top + Math.min(0,shift));
+  const bottom = Math.min(pane.top + configurationContent.clientHeight,rect.bottom + Math.max(0,shift));
+  if (bottom <= top) return;
+  const art = node.cloneNode(true);
+  for (const item of [art,...art.querySelectorAll('[id]')]) item.removeAttribute('id');
+  art.querySelectorAll('video').forEach(video => video.remove());
+  art.querySelectorAll('img').forEach(image => image.loading = 'eager');
+  const layer = el('div','motion-zones motion-exit');
+  layer.inert = true;
+  layer.setAttribute('aria-hidden','true');
+  layer.dataset.themeMotion = '';
+  Object.assign(layer.style,{
+    top: top - pane.top + configurationContent.scrollTop + 'px',
+    left: rect.left - pane.left + 'px', width:rect.width+'px', height:bottom-top+'px'
   });
-  holder.append(node);
-  exit.append(holder);
-  configurationContent.append(exit);
-  const frames = {opacity:[.62,0]};
-  if (shrink) frames.clipPath = ['inset(0 0 0px)','inset(0 0 '+Math.min(32,rect.height)+'px)'];
-  const fade = motionTween(exit,frames,{duration:95,easing:'ease-out',fill:'forwards'});
-  fade.finished.then(()=>exit.remove(),()=>exit.remove());
+  const holder = el('div','zone-controls');
+  Object.assign(holder.style,{position:'absolute',top:rect.top-top+'px',left:'0',width:'100%'});
+  holder.append(art);
+  layer.append(holder);
+  configurationContent.append(layer);
+  // Posters such as the koi may finish drawing after the first frame.
+  const sources = node.querySelectorAll('canvas');
+  const canvases = art.querySelectorAll('canvas');
+  function syncPosters() {
+    if (!layer.isConnected || !node.isConnected) return;
+    canvases.forEach((canvas,i) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx || !sources[i].width || !sources[i].height) return;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(sources[i],0,0);
+    });
+    requestAnimationFrame(syncPosters);
+  }
+  if (canvases.length) syncPosters();
+  const glide = motionTween(holder,{
+    transform:['translateY('+shift+'px)','translateY(0)']
+  },{duration:reflowMs});
+  // A constant zero hides only the duplicate pixels. No opacity interpolation.
+  motionTween(node,{opacity:[0,0]},{duration:reflowMs});
+  const remove = () => layer.remove();
+  glide.finished.then(remove,remove);
 }
+function settleThemeMotion() {
+  if (configurationContent.querySelector('[data-theme-motion]')) cancelShifts();
+}
+motionConfiguration.addEventListener('pointerdown',settleThemeMotion,true);
+motionConfiguration.addEventListener('focusin',settleThemeMotion,true);
 function beforeThemeChange() {
   cancelShifts();
   if (!uiReady || reducedMotion.matches || !motionConfiguration.offsetHeight) return () => {};
@@ -613,23 +618,34 @@ function beforeThemeChange() {
     const next = measureControls();
     for (const [key, {node,rect,rows}] of next) {
       const old = previous.get(key);
-      if (!old || !rect.height) continue;
-      const delta = rect.height - old.rect.height;
-      if (rect.top < pane.bottom && rect.bottom > pane.top) paintZoneChange(node,delta);
-      for (const [id,row] of old.rows) if (!rows.has(id)) leaveRow(row,pane,delta < -1);
-      let entered = 0;
-      for (const [id,row] of rows) {
-        if (row.rect.top >= pane.bottom || row.rect.bottom <= pane.top) continue;
-        const prior = old.rows.get(id);
-        if (prior) {
-          if (Math.abs(prior.rect.top - row.rect.top) > 1) {
-            motionTween(row.node,{opacity:[.58,1]},{duration:125});
-          }
-        } else {
-          motionTween(row.node,{opacity:[.12,1]},{
-            delay:Math.min(entered++,2)*15,duration:150,easing:'ease-in-out',fill:'backwards'
-          });
+      if (!old || !rect.height || rect.top >= pane.bottom || rect.bottom <= pane.top) continue;
+      if (workspace.dataset.layout === 'two') {
+        // Resize the painted background only, without changing scroll extent.
+        const start = Math.min(old.rect.height,Math.max(rect.height,pane.bottom-rect.top-1));
+        if (Math.abs(start-rect.height) > .5) {
+          motionTween(node,{transform:['scaleY('+start/rect.height+')','scaleY(1)']},
+            {duration:reflowMs,pseudoElement:'::before'});
         }
+      }
+      // New rows are fully visible from frame one. Keep moving rows in order
+      // when an entire block of settings is inserted or removed above them.
+      const items = [...rows].map(([id,row]) => {
+        const prior = old.rows.get(id);
+        const shift = prior ? prior.rect.top - row.rect.top : 6;
+        return {row, shift:Math.min(32,Math.max(-32,shift))};
+      });
+      let edge = items[0]?.row.rect.top - 8;
+      for (const item of items) {
+        const r = item.row.rect;
+        item.shift = Math.max(item.shift,edge-r.top);
+        edge = r.bottom + item.shift + 4;
+      }
+      edge = rect.bottom + 2;
+      for (let i=items.length-1; i>=0; i--) {
+        const {row,shift} = items[i];
+        const distance = Math.min(shift,edge-row.rect.bottom);
+        edge = row.rect.top + distance - 4;
+        if (Math.abs(distance) > .5) slideArtwork(row,pane,distance);
       }
     }
   };
@@ -911,10 +927,7 @@ function renderThemeShortcuts(theme) {
   cards.forEach((tile,i) => {
     const old = pageThemeCurrent.children[i];
     if (!old) pageThemeCurrent.append(tile);
-    else if (old !== tile) {
-      old.replaceWith(tile);
-      if (!reducedMotion.matches) tile.animate({opacity:[.2,1]}, {duration:160});
-    }
+    else if (old !== tile) old.replaceWith(tile);
   });
   if (focusedCard) pageThemeCurrent.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
 }
