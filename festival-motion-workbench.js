@@ -2652,22 +2652,20 @@ function pinHeading(area) {
     if (!pane.clientHeight) return;
     // Never create space above a group: at the top edge the natural layout wins.
     const target = Math.max(0, pane.scrollTop + relativeTop() - anchor);
-    // A compact full set with no local options should expose its shared controls.
-    if (pane.scrollHeight <= pane.clientHeight + 1 &&
-        areas.every(key => !preview[key].controls.childElementCount)) {
+    // Test natural height before reserving space. A shared preset may
+    // still have local controls, e.g. the koi greetings in the top section.
+    const limit = pane.scrollHeight - pane.clientHeight;
+    if (limit <= 1) {
       alignEditor(0);
       return;
     }
-    if (anchor >= -heading.offsetHeight && anchor < pane.clientHeight) {
-      // scrollHeight is at least clientHeight, even for a short configuration.
-      const margin = parseFloat(getComputedStyle(pane).paddingBottom) || 0;
-      const end = motionConfiguration.getBoundingClientRect().bottom + margin;
-      const room = end - pane.getBoundingClientRect().top + pane.scrollTop - pane.clientHeight;
-      if (target > room && target > 0) {
-        motionConfiguration.style.paddingBlockEnd = (target - room) + 'px';
-      }
-    }
-    pane.scrollTo({top: target, behavior:'instant'});
+    // Only a visible anchor is worth holding. Leave at most three control
+    // rows and never more than one quarter of the visible editor underneath.
+    const visible = anchor >= 0 && anchor + heading.offsetHeight <= pane.clientHeight;
+    const allowance = visible ? Math.min(156, Math.floor(pane.clientHeight / 4)) : 0;
+    const extra = Math.min(allowance, Math.max(0, target - limit));
+    if (extra > 0) motionConfiguration.style.paddingBlockEnd = extra + 'px';
+    pane.scrollTo({top: Math.min(target, limit + extra), behavior:'instant'});
   };
 }
 // Consume only the extra space scrolled past. It cannot accumulate over switches.
