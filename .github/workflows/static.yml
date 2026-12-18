@@ -1,0 +1,36 @@
+name: Publish BRAND GO
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and unpack the static site
+        run: |
+          cat site.zip.00{1..9} > /tmp/brand-go.zip
+          echo '0040d18de86d7a1ea955d2d12c230c0d9025e9784bb5820cbebcc3443473ab20  /tmp/brand-go.zip' | sha256sum -c -
+          unzip -q /tmp/brand-go.zip -d public
+          test -s public/index.html
+          test -s public/festival-motion-workbench.html
+          test "$(find public -type f | wc -l)" -eq 771
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4
