@@ -25,6 +25,9 @@ jobs:
           cat site.zip.00{1..9} > /tmp/brand-go.zip
           echo '0040d18de86d7a1ea955d2d12c230c0d9025e9784bb5820cbebcc3443473ab20  /tmp/brand-go.zip' | sha256sum -c -
           unzip -q /tmp/brand-go.zip -d public
+          echo '536a21bf83d0a6686e5dfe43f7aff5d9573e178229108d94ff8530439f40cce9  festival-motion-workbench.js' | sha256sum -c -
+          cp festival-motion-workbench.js public/brandgo-assets/festival-motion-workbench.js
+          sed -i 's/festival-motion-workbench.js?v=theme-confirm-3/festival-motion-workbench.js?v=anchor-536a21bf/' public/festival-motion-workbench.html
           test -s public/index.html
           test -s public/festival-motion-workbench.html
           test "$(find public -type f | wc -l)" -eq 771
