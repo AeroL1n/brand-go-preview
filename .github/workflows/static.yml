@@ -25,11 +25,16 @@ jobs:
           cat site.zip.00{1..9} > /tmp/brand-go.zip
           echo '0040d18de86d7a1ea955d2d12c230c0d9025e9784bb5820cbebcc3443473ab20  /tmp/brand-go.zip' | sha256sum -c -
           unzip -q /tmp/brand-go.zip -d public
-          echo '37a6f6840cb6f112e19a4095b6f8a3a9ba0c529293f31d3ce85eba4f18defdef  festival-motion-workbench.js' | sha256sum -c -
+          echo 'f9481fb0b9f0549e0820d13aa82e658595e41a4bbac61d7183123e0862b1a4f6  index.html' | sha256sum -c -
+          cp index.html public/index.html
+          echo 'cb7b5d6bb754130115f5235dc952bab34672b365ea08c3772ddf8158edd0dec2  festival-motion-entry.js' | sha256sum -c -
+          cp festival-motion-entry.js public/brandgo-assets/festival-motion-entry.js
+          echo '1944c10c2f3891ece37cda538a5c1e511110554059c32408823a21642179ebdd  festival-motion-workbench.js' | sha256sum -c -
           cp festival-motion-workbench.js public/brandgo-assets/festival-motion-workbench.js
-          echo 'baf46bbe1aa03e2c34480a8628827533554d794773d96777858622ebd4cef5ce  festival-motion-workbench.html' | sha256sum -c -
+          echo '5634cc02ea65b84803032e975882cd2e9e1c3a5d8ebccdceeb2c7ab0914d5a8c  festival-motion-workbench.html' | sha256sum -c -
           cp festival-motion-workbench.html public/festival-motion-workbench.html
-          sed -i 's/festival-motion-workbench.js?v=theme-confirm-3/festival-motion-workbench.js?v=glide-37a6f684/' public/festival-motion-workbench.html
+          echo 'dfb7f73c117b0ca0db0f476b7e5d52c7c84201338d210e317f4d362809185d4a  renderer.js' | sha256sum -c -
+          cp renderer.js public/brandgo-assets/festival-effects/koi/renderer.js
           test -s public/index.html
           test -s public/festival-motion-workbench.html
           test "$(find public -type f | wc -l)" -eq 771
