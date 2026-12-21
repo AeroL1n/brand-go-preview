@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="zh-CN" class="brandgo-review" data-nav-workbench="true">
+<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'self' 'unsafe-inline' blob: data:; connect-src 'self' blob: data:; object-src 'none'; form-action 'self'; base-uri 'self'"><script src="./demo-local.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The platform supplies the header for embedded editors, even before deferred scripts load. -->
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const root = document.documentElement;
+      if (window !== window.top && params.get('embed') === '1') root.setAttribute('data-festival-embedded', '');
+      if (params.get('layout') === 'two') root.setAttribute('data-festival-ai', '');
+    })();
+  </script>
+  <style>
+    html[data-festival-ai] .workspace > .directory,
+    html[data-festival-ai] .workspace :is(.configuration-mode, #page-theme-picker) { display: none !important; }
+    html[data-festival-embedded] { --festival-shell-height: 74px; }
+    html[data-festival-embedded] > body { padding-top: 0; }
+    html[data-festival-embedded] > body > header.brand-navbar { display: none !important; }
+  </style>
+  <title>节日动效制作 · BRAND GO</title>
+  <link rel="shortcut icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./brandgo-navigation.css">
+  <link rel="stylesheet" href="./brandgo-assets/navigation.css">
+  <link rel="stylesheet" href="./brandgo-assets/workbench-controls.css">
+  <link rel="stylesheet" href="./brandgo-assets/workbench-option-card.css">
+  <link rel="stylesheet" href="./brandgo-assets/material.css">
+  <link rel="stylesheet" href="./brandgo-assets/workbench-consistency.css">
+  <link rel="stylesheet" data-brandgo-preview-skin href="./brandgo-assets/festival-motion-workbench.css?v=theme-confirm-3">
+  <link rel="stylesheet" href="./brandgo-assets/festival-phone.css?v=preview-regions">
+  <link rel="stylesheet" href="./brandgo-assets/festival-ai-preview.css?v=theme-ring-3">
+  <script src="./brandgo-navigation.js" defer></script>
+  <script src="./style-center-mr-links.js" defer></script>
+  <script src="./brandgo-assets/festival-effects/snowflow-renderer.js?v=motion-settings-v2" defer></script>
+  <script src="./brandgo-assets/festival-effects/motion-color.js?v=ae-themes-v3" defer></script>
+  <script src="./brandgo-assets/festival-effects/koi/renderer.js?v=diamond-v1" defer></script>
+  <script src="./brandgo-assets/festival-effects/gold-text-renderer.js?v=gold-paths-v1" defer></script>
+  <script src="./brandgo-assets/workbench-controls.js" defer></script>
+  <script src="./brandgo-assets/festival-effects/festive-particles.js?v=flow-2" defer></script>
+  <script src="./brandgo-assets/festival-motion-export.js?v=link-contact-2" defer></script>
+  <script src="./brandgo-assets/festival-material-checks.js?v=motion-ui-3" defer></script>
+  <script src="./brandgo-assets/festival-motion-workbench.js?v=theme-confirm-3" defer></script>
+</head>
+<body>
+  <header class="brand-navbar" data-v-0cf55aad>
+    <a class="brand-wordmark" data-v-0cf55aad href="./"><img src="./brandgo-assets/navigation-logo.svg" alt="BRAND GO"></a>
+    <nav class="brand-nav-links" data-v-0cf55aad aria-label="主导航">
+      <a class="brand-nav-link" data-v-0cf55aad href="./#top">首页</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./#style-center">创意中心</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./#splash">开屏广告</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./#brand-zone" aria-current="page">搜索品专</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./#topic">商业话题</a>
+      <a class="brand-nav-link" data-v-0cf55aad data-brandgo-tab="giftbox" href="./#giftbox">IP盒子AI生成</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./?box=hard#giftbox">硬广盒子AI生成</a>
+      <a class="brand-nav-link" data-v-0cf55aad href="./#ai-tools">AI 小工具</a>
+    </nav>
+  </header>
+
+  <main class="workspace" data-festival-workbench data-layout="one">
+    <aside class="directory" aria-label="搜索品专样式">
+      <h2>搜索品专样式</h2>
+      <ul>
+        <li><a href="./#brand-zone">橱窗品专</a></li>
+        <li><a href="./#customer-lead">客资品专</a></li>
+        <li><a href="./#ecom-preview">电商品专</a></li>
+        <li><span class="current" aria-current="page">节日氛围品专</span></li>
+        <li><span>Banner品专 <small>待上线</small></span></li>
+        <li><span>三卡品专 <small>待上线</small></span></li>
+        <li><span>出框品专 <small>待上线</small></span></li>
+        <li><span>直播品专 <small>待上线</small></span></li>
+        <li><span>笔记品专 <small>待上线</small></span></li>
+        <li><span>悬浮魔方品专 <small>待上线</small></span></li>
+      </ul>
+    </aside>
+
+    <div class="surface" id="festival-surface" data-mobile-panel="configuration">
+      <div class="mobile-workspace-switch" role="group" aria-label="工作台区域">
+        <div class="workbench-preview-state">
+          <button type="button" data-mobile-panel-target="library" aria-controls="festival-library" aria-pressed="false" hidden>动效库</button>
+          <button type="button" data-mobile-panel-target="configuration" aria-controls="festival-configuration" aria-pressed="true">配置</button>
+          <button type="button" data-mobile-panel-target="preview" aria-controls="festival-preview" aria-pressed="false">手机预览</button>
+          <button type="button" data-mobile-panel-target="checks" aria-controls="festival-checks" aria-pressed="false" hidden>检查</button>
+        </div>
+      </div>
+      <aside class="festival-library workbench-scrollbar" id="festival-library" aria-labelledby="festival-library-title" hidden>
+        <div class="festival-library-header">
+          <h2 id="festival-library-title">动效主题</h2>
+          <button type="button" class="text-button workbench-text-action festival-library-upload" aria-haspopup="dialog"
+            aria-controls="motion-upload">上传动效</button>
+        </div>
+        <div class="festival-library-grid" id="festival-library-grid" data-motion-card-style="b"></div>
+      </aside>
+      <div class="creative-surface">
+        <section class="configuration" id="festival-configuration" aria-labelledby="config-title">
+          <div class="configuration-heading">
+            <h1 id="config-title">节日动效制作</h1>
+            <script>
+              // Select the correct navigation and sidebar before the editor bootstraps.
+              if (document.documentElement.hasAttribute('data-festival-ai')) {
+                document.querySelector('[data-festival-workbench]').dataset.layout = 'two';
+                document.getElementById('festival-library').hidden = false;
+                document.querySelector('.brand-nav-link[aria-current]').removeAttribute('aria-current');
+                document.querySelector('.brand-nav-link[href$="#ai-tools"]').setAttribute('aria-current', 'page');
+              } else {
+                document.getElementById('config-title').textContent = '节日氛围品专';
+              }
+            </script>
+            <a class="configuration-mr-link" data-workbench-mr="节日氛围品专" target="_blank" rel="noopener noreferrer" hidden>MR文档</a>
+          </div>
+          <div class="configuration-card">
+            <div class="segmented configuration-mode" role="group" aria-label="配置方式">
+              <button type="button" id="motion-configuration-tab" data-configuration="motion" aria-controls="motion-configuration" aria-pressed="true">动效配置</button>
+              <button type="button" data-configuration="materials" aria-controls="material-configuration" aria-pressed="false">物料配置</button>
+            </div>
+            <div class="configuration-content workbench-scrollbar" data-motion-card-style="b">
+              <div id="motion-configuration">
+              <section id="manual-configuration" class="motion-zones" aria-label="动效参数">
+                <div class="overall-motion-card">
+                  <section class="theme-picker" id="page-theme-picker" aria-labelledby="theme-title">
+                    <div class="theme-section-head">
+                      <h2 id="theme-title">动效主题</h2>
+                      <button type="button" class="theme-browse" id="page-theme-change" data-theme-scope="page" aria-haspopup="dialog">全部主题</button>
+                    </div>
+                    <div class="theme-current-row">
+                      <div class="theme-current" id="page-theme-current"></div>
+                      <button class="button motion-upload-trigger workbench-card-upload" id="open-motion-upload" type="button"
+                        aria-haspopup="dialog" aria-controls="motion-upload">
+                        <span class="workbench-card-upload-label">上传动效</span>
+                      </button>
+                    </div>
+                  </section>
+                  <section class="motion-zone shared-theme-settings" id="shared-theme-settings" aria-labelledby="shared-theme-title" hidden>
+                    <div class="motion-zone-head">
+                      <h2 id="shared-theme-title" tabindex="-1">整体效果</h2>
+                    </div>
+                    <div class="zone-controls" id="shared-theme-controls"></div>
+                  </section>
+                  <p class="subtle shared-theme-empty" id="shared-theme-empty" hidden>顶部和底部使用不同主题，请到对应区域调整动效。</p>
+                </div>
+                <div class="theme-derived" id="theme-derived">
+                  <div class="motion-zone" id="hero-settings" data-area="hero">
+                    <div class="motion-zone-head">
+                      <h2 class="motion-zone-title">顶部动效</h2>
+                      <button type="button" class="theme-browse" id="hero-theme" data-theme-scope="hero" aria-haspopup="dialog"></button>
+                    </div>
+                    <div class="zone-body" id="hero-body">
+                      <div id="hero-controls" class="zone-controls"></div>
+                    </div>
+                  </div>
+                  <div class="motion-zone" id="link-settings" data-area="link">
+                    <div class="motion-zone-head">
+                      <h2 class="motion-zone-title">底部动效</h2>
+                      <button type="button" class="theme-browse" id="link-theme" data-theme-scope="link" aria-haspopup="dialog"></button>
+                    </div>
+                    <div class="zone-body" id="link-body">
+                      <div id="link-controls" class="zone-controls"></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              </div>
+
+              <div id="material-configuration" hidden>
+                <section class="material-options" id="festival-artwork" aria-labelledby="artwork-title">
+                  <h2 id="artwork-title">品牌主图</h2>
+                  <label class="upload" id="upload-zone">
+                    <input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传品牌主图">
+                    <img src="./brandgo-assets/trio-upload.svg" alt="">
+                    <img id="upload-thumbnail" class="upload-thumbnail" alt="" hidden>
+                    <span class="upload-copy">
+                      <strong id="upload-label">点击或拖拽上传图片</strong>
+                      <small>PNG、JPG、WebP</small>
+                    </span>
+                  </label>
+                  <div class="material-actions">
+                    <p id="asset-status" class="form-message" aria-live="polite"></p>
+                  </div>
+                </section>
+                <section class="material-options" aria-labelledby="product-materials-title">
+                  <h2 id="product-materials-title">商品橱窗</h2>
+                  <div id="product-materials"></div>
+                </section>
+                <section class="material-options" aria-labelledby="material-colors-title">
+                  <h2 id="material-colors-title">色值</h2>
+                  <div id="material-colors"></div>
+                </section>
+                <section class="material-options material-text-link" aria-labelledby="material-text-link-title">
+                  <h2 id="material-text-link-title">文字链</h2>
+                  <label class="material-text-link-field">
+                    <input id="material-text-link" type="text" aria-label="文字链文案" placeholder="文字链文案">
+                    <span aria-hidden="true">去看看</span>
+                  </label>
+                </section>
+                <button class="button" type="button" id="festival-run-checks" disabled>智能检查</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview workbench-scrollbar" id="festival-preview" aria-label="手机预览">
+          <div class="preview-switch workbench-preview-state" role="group" aria-label="预览范围">
+            <button type="button" data-preview="page" aria-pressed="true">整体效果</button>
+            <button type="button" data-preview="hero" aria-pressed="false">顶部动效</button>
+            <button type="button" data-preview="link" aria-pressed="false">底部动效</button>
+          </div>
+          <div class="phone-stage">
+            <div class="phone workbench-phone-frame">
+              <div class="phone-screen" id="phone-screen">
+                <div class="festival-phone-scene" id="phone-scene" role="img" aria-label="橱窗品专手机预览：搜索栏、品牌主图、橱窗卡片和笔记流">
+                  <img class="festival-brand-artwork" id="preview-image" src="./brandgo-assets/festival-phone/brand-artwork.png" alt="">
+                  <div id="festival-safety-mask" class="festival-safety-mask" aria-hidden="true" hidden></div>
+                  <div class="motion-slot hero-slot" id="hero-layer" aria-hidden="true">
+                    <canvas width="786" height="360" id="snow-hero"></canvas>
+                    <video id="gold-hero" muted playsinline preload="auto" hidden></video>
+                  </div>
+                  <div class="festival-search-header" aria-hidden="true">
+                    <div class="festival-status-bar">
+                      <span>9:41</span>
+                      <div class="festival-status-levels"><img src="./brandgo-assets/festival-phone/status-icons.svg" alt=""></div>
+                    </div>
+                    <div class="festival-search-row">
+                      <img src="./brandgo-assets/festival-phone/back.svg" alt="">
+                      <div class="festival-search-field">
+                        <span>橱窗品专</span>
+                        <img src="./brandgo-assets/festival-phone/close.svg" alt="">
+                        <span class="festival-search-divider"><img src="./brandgo-assets/festival-phone/search-separator.svg" alt=""></span>
+                        <span>搜索</span>
+                      </div>
+                    </div>
+                    <div class="festival-search-tabs">
+                      <span class="selected">全部<img src="./brandgo-assets/festival-phone/filter.svg" alt=""></span>
+                      <span>用户</span><span>话题</span><span>商品</span>
+                      <img class="festival-tabs-divider" src="./brandgo-assets/festival-phone/tabs-separator.svg" alt="">
+                      <span class="festival-search-assistant"><i class="festival-assistant-icon"><img src="./brandgo-assets/festival-phone/assistant.svg" alt=""></i>问点点</span>
+                    </div>
+                  </div>
+
+                  <div class="festival-brand-info" aria-hidden="true">
+                    <div class="festival-brand-account">
+                      <img class="festival-brand-avatar" src="./brandgo-assets/festival-phone/brand-avatar.png" alt="">
+                      <div class="festival-brand-byline">
+                        <div>认证企业 <img src="./brandgo-assets/festival-phone/verified.svg" alt=""></div>
+                        <p>数码品牌 <i></i> 粉丝 16.9万 <i></i> 笔记 72</p>
+                      </div>
+                      <span class="festival-follow">关注</span>
+                    </div>
+                    <div class="festival-showcase">
+                      <div class="festival-showcase-card">
+                        <img src="./brandgo-assets/festival-phone/showcase-product.png" alt="">
+                        <span><img src="./brandgo-assets/festival-phone/showcase-note.svg" alt="">自定义标题</span>
+                      </div>
+                      <div class="festival-showcase-card">
+                        <img src="./brandgo-assets/festival-phone/showcase-product.png" alt="">
+                        <span><img src="./brandgo-assets/festival-phone/showcase-note.svg" alt="">自定义标题</span>
+                      </div>
+                      <div class="festival-showcase-card">
+                        <img src="./brandgo-assets/festival-phone/showcase-product.png" alt="">
+                        <span><img src="./brandgo-assets/festival-phone/showcase-note.svg" alt="">自定义标题</span>
+                      </div>
+                    </div>
+                    <div class="festival-topic-link">
+                      <img src="./brandgo-assets/festival-phone/topic-thumbnail.png" alt="">
+                      <div><strong class="festival-topic-link-title">白给的快乐在雪上</strong><p>让我看看，到底是谁这么会玩雪啊！</p></div>
+                      <strong>去看看</strong>
+                    </div>
+                    <span class="festival-ad-label">广告</span>
+                  </div>
+
+                  <div class="motion-slot link-slot" id="link-layer" aria-hidden="true">
+                    <canvas width="786" height="276" id="snow-link"></canvas>
+                    <video id="gold-link" muted playsinline preload="auto" hidden></video>
+                  </div>
+
+                  <div class="festival-notes" aria-hidden="true">
+                    <div class="festival-note-tags"><strong>综合</strong><span>E300</span><span>2026款</span><span>suv</span><span>帕拉梅拉</span><span>冰莓粉</span><span>东芝</span></div>
+                    <div class="festival-note-columns">
+                      <div class="festival-note-column">
+                        <div class="festival-note">
+                          <div class="festival-note-cover">
+                            <img src="./brandgo-assets/phone-3969b.png.webp.avif" alt="">
+                          </div>
+                          <div class="festival-note-content with-recommendation">
+                            <p class="festival-note-following"><img src="./brandgo-assets/festival-phone/following.svg" alt="">你的关注</p>
+                            <p>奔驰太绝了</p>
+                            <div class="festival-note-meta"><img src="./brandgo-assets/festival-phone/note-avatar-1.png" alt=""><span>酒井小乔</span><img src="./brandgo-assets/festival-phone/like.svg" alt="">2009</div>
+                          </div>
+                        </div>
+                        <div class="festival-note">
+                          <div class="festival-note-cover portrait"><img src="./brandgo-assets/festival-phone/note-cover-2.png" alt=""></div>
+                          <div class="festival-note-content">
+                            <p>鱼尾狮公园拍照攻略分享</p>
+                            <div class="festival-note-meta"><img src="./brandgo-assets/festival-phone/note-avatar-2.png" alt=""><span>旅行_小茂</span><img src="./brandgo-assets/festival-phone/like.svg" alt="">872</div>
+                          </div>
+                        </div>
+                        <div class="festival-note">
+                          <div class="festival-note-cover portrait"><img src="./brandgo-assets/festival-phone/note-cover-3.png" alt=""></div>
+                          <div class="festival-note-content">
+                            <p>🇸🇬新加坡｜滨海湾花园的日落美到窒息！</p>
+                            <div class="festival-note-meta"><img src="./brandgo-assets/festival-phone/brand-avatar.png" alt=""><span>59分钟前</span><img src="./brandgo-assets/festival-phone/like-alternate.svg" alt="">2009</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="festival-note-column">
+                        <div class="festival-note">
+                          <div class="festival-note-cover portrait">
+                            <img src="./brandgo-assets/phone-f8081.png.webp.avif" alt="">
+                          </div>
+                          <div class="festival-note-content">
+                            <p>滨海湾花园超级树太震撼 #新加坡 #花园城市</p>
+                            <div class="festival-note-meta"><img src="./brandgo-assets/festival-phone/note-avatar-3.png" alt=""><span>碳酸饮料拜拜</span><img src="./brandgo-assets/festival-phone/like.svg" alt="">2009</div>
+                          </div>
+                        </div>
+                        <div class="festival-note">
+                          <div class="festival-note-cover portrait"><img src="./brandgo-assets/festival-phone/note-cover-5.png" alt=""></div>
+                          <div class="festival-note-content">
+                            <p>新加坡海南鸡饭太好吃了，一周吃了五次</p>
+                            <div class="festival-note-meta"><img src="./brandgo-assets/festival-phone/note-avatar-4.png" alt=""><span>怡怡的怡</span><img src="./brandgo-assets/festival-phone/like.svg" alt="">2009</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <svg id="preview-highlight" viewBox="0 0 393 852" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <rect id="preview-highlight-hero"></rect>
+                    <rect id="preview-highlight-link"></rect>
+                    <mask id="preview-highlight-mask">
+                      <rect width="393" height="852" fill="white"></rect>
+                      <use href="#preview-highlight-hero" class="highlight-hero" fill="black"></use>
+                      <use href="#preview-highlight-link" class="highlight-link" fill="black"></use>
+                    </mask>
+                  </defs>
+                  <rect width="393" height="852" fill="black" fill-opacity=".2" mask="url(#preview-highlight-mask)"></rect>
+                  <use href="#preview-highlight-hero" class="highlight-hero highlight-outline"></use>
+                  <use href="#preview-highlight-link" class="highlight-link highlight-outline"></use>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="motion-transport" aria-label="动效播放控制">
+            <div class="motion-timeline workbench-range">
+              <input type="range" id="motion-seek" aria-label="播放进度" min="0" max="1" step="0.01" value="0">
+              <div class="timeline-track" aria-hidden="true"><i id="handoff-marker" hidden></i></div>
+            </div>
+            <div class="preview-actions">
+              <div class="preview-action-buttons">
+                <button type="button" class="preview-icon-button preview-play-toggle" id="pause" aria-label="播放" title="播放">
+                  <img class="preview-play-icon" src="./brandgo-assets/festival-preview-play.svg" alt="">
+                  <img class="preview-pause-icon" src="./brandgo-assets/festival-preview-pause.svg" alt="">
+                </button>
+                <button type="button" class="preview-icon-button" id="replay" aria-label="从头播放" title="从头播放">
+                  <img src="./brandgo-assets/festival-preview-replay.svg" alt="">
+                </button>
+              </div>
+              <output id="playback-time" for="motion-seek">0.00 / 0.00 秒</output>
+            </div>
+            <div class="festival-export-actions" id="festival-export-actions" hidden>
+              <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="export-page">下载视频</button>
+              <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="export-assets">导出素材</button>
+            </div>
+            <div class="preview-feedback">
+              <p class="subtle frame-inspection" id="frame-inspection" role="status" hidden>定格预览</p>
+              <p class="form-message" id="preview-media-error" role="status" data-error hidden></p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+      <aside class="workspace-side" id="festival-side" aria-label="预览与检查" hidden>
+        <section id="festival-playback" class="festival-tool-group" aria-labelledby="festival-playback-title">
+          <h2 id="festival-playback-title">预览范围</h2>
+        </section>
+        <section id="festival-downloads" class="festival-tool-group" aria-labelledby="festival-downloads-title">
+          <h2 id="festival-downloads-title">导出与投放</h2>
+          <div class="festival-download-row">
+            <div><h3>预览视频</h3><p id="download-page-info">完整页面效果 · MP4</p></div>
+          </div>
+          <div class="festival-download-row">
+            <div><h3>动效素材</h3><p id="download-assets-info">顶部及底部动效 · ZIP</p></div>
+          </div>
+        </section>
+        <section class="checks" id="festival-checks" aria-labelledby="festival-checks-title" data-active="false" hidden>
+          <h2 id="festival-checks-title">AI智能检查</h2>
+          <p id="festival-checks-feedback" class="form-message" role="status" hidden></p>
+          <iframe id="festival-checks-frame" title="AI智能检查" inert hidden></iframe>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="theme-library" class="theme-library" closedby="any" aria-labelledby="theme-library-title">
+    <header class="theme-library-header">
+      <h2 id="theme-library-title">选择顶部动效主题</h2>
+      <form method="dialog">
+        <button class="theme-library-close" aria-label="关闭主题弹窗" autofocus>
+          <img src="./brandgo-assets/theme-library-close.svg" alt="">
+        </button>
+      </form>
+    </header>
+    <div class="theme-library-results workbench-scrollbar" id="theme-library-results">
+      <div class="theme-library-grid" id="theme-library-grid"></div>
+    </div>
+  </dialog>
+  <dialog id="theme-switch-confirm" class="theme-library" closedby="any"
+    aria-labelledby="theme-switch-title" aria-describedby="theme-switch-message">
+    <header class="theme-library-header">
+      <h2 id="theme-switch-title">确认切换动效主题？</h2>
+      <form method="dialog">
+        <button class="theme-library-close" aria-label="关闭切换确认" value="cancel">
+          <img src="./brandgo-assets/theme-library-close.svg" alt="">
+        </button>
+      </form>
+    </header>
+    <div class="theme-library-results workbench-scrollbar">
+      <p id="theme-switch-message"></p>
+      <form method="dialog" class="theme-switch-actions">
+        <button class="workbench-preview-action workbench-preview-action-secondary" value="cancel" autofocus>取消</button>
+        <button class="workbench-preview-action" value="apply">确认切换</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="motion-upload" class="theme-library motion-upload-dialog" closedby="any"
+    aria-labelledby="motion-upload-title" aria-describedby="motion-upload-note">
+    <header class="theme-library-header">
+      <h2 id="motion-upload-title">上传动效</h2>
+      <form method="dialog">
+        <button class="theme-library-close" aria-label="关闭上传弹窗" autofocus>
+          <img src="./brandgo-assets/theme-library-close.svg" alt="">
+        </button>
+      </form>
+    </header>
+    <div class="theme-library-results workbench-scrollbar">
+      <p class="subtle motion-upload-note" id="motion-upload-note">选择顶部或底部的动效视频（如 MP4、WebM），可在此预览。</p>
+      <div class="motion-upload-slots">
+        <section class="motion-upload-slot workbench-option-card" aria-labelledby="upload-hero-title">
+          <h3 id="upload-hero-title">顶部动效</h3>
+          <video controls muted playsinline preload="metadata" aria-label="顶部动效文件预览" hidden></video>
+          <div class="motion-upload-actions">
+            <label class="button upload motion-upload-select">
+              <span>选择视频</span>
+              <input type="file" accept="video/*" aria-label="选择顶部动效视频">
+            </label>
+            <button type="button" class="text-button" aria-label="移除顶部动效视频" hidden>移除</button>
+          </div>
+          <p class="form-message" role="status"></p>
+        </section>
+        <section class="motion-upload-slot workbench-option-card" aria-labelledby="upload-link-title">
+          <h3 id="upload-link-title">底部动效</h3>
+          <video controls muted playsinline preload="metadata" aria-label="底部动效文件预览" hidden></video>
+          <div class="motion-upload-actions">
+            <label class="button upload motion-upload-select">
+              <span>选择视频</span>
+              <input type="file" accept="video/*" aria-label="选择底部动效视频">
+            </label>
+            <button type="button" class="text-button" aria-label="移除底部动效视频" hidden>移除</button>
+          </div>
+          <p class="form-message" role="status"></p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <svg class="motion-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs id="motion-filter-defs"></defs>
+  </svg>
+</body>
+</html>
