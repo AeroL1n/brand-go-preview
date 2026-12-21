@@ -27,6 +27,8 @@ jobs:
           unzip -q /tmp/brand-go.zip -d public
           echo '37a6f6840cb6f112e19a4095b6f8a3a9ba0c529293f31d3ce85eba4f18defdef  festival-motion-workbench.js' | sha256sum -c -
           cp festival-motion-workbench.js public/brandgo-assets/festival-motion-workbench.js
+          echo 'baf46bbe1aa03e2c34480a8628827533554d794773d96777858622ebd4cef5ce  festival-motion-workbench.html' | sha256sum -c -
+          cp festival-motion-workbench.html public/festival-motion-workbench.html
           sed -i 's/festival-motion-workbench.js?v=theme-confirm-3/festival-motion-workbench.js?v=glide-37a6f684/' public/festival-motion-workbench.html
           test -s public/index.html
           test -s public/festival-motion-workbench.html
