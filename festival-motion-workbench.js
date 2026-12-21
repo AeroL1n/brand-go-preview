@@ -112,7 +112,7 @@ function customKoi(area) {
   if (zones[area].style !== 'koi') return null;
   const {fishShape, fishColor} = koiSettings;
   const fishChanged = fishShape !== fishDefaults.fishShape || fishColor !== fishDefaults.fishColor;
-  if (area === 'link') return fishChanged ? {fishShape, fishColor} : null;
+  if (area === 'link') return {fishShape, fishColor};
   const paperChanged = Object.keys(paperDefaults).some(key => koiSettings[key] !== paperDefaults[key]);
   return fishChanged || paperChanged ? {...koiSettings} : null;
 }
@@ -430,6 +430,8 @@ const preview = Object.fromEntries(areas.map((area) => [area, {
   filter: window.createFestivalMotionFilter(byId('motion-filter-defs'), area + '-motion'),
 }]));
 const snow = window.createFestivalSnowRenderer(preview.hero.canvas, preview.link.canvas);
+const koiGlow = byId('koi-glow');
+const koiGlowCanvas = koiGlow.querySelector('canvas');
 const searchResults = document.querySelector('.festival-notes');
 const zones = Object.fromEntries(areas.map((area) => [area, {
   style: 'snow',
@@ -743,6 +745,7 @@ function paintTrack(area, time, plan) {
   const track = preview[area];
   const active = !motionConfiguration.hidden && time >= 0 && time < plan[area];
   track.layer.hidden = !active;
+  if (area === 'link') koiGlow.hidden = !active || zones.link.style !== 'koi' || !window.festivalKoi.ready;
   if (!active) {
     if (!track.video.paused) track.video.pause();
     return;
@@ -765,7 +768,7 @@ function paintTrack(area, time, plan) {
     if (!track.video.paused) track.video.pause();
     if (params) return;
     if (koi) {
-      window.festivalKoi.draw(track.canvas, area, time * speedSettings(style).speed, koi);
+      window.festivalKoi.draw(track.canvas, area, time * speedSettings(style).speed, koi, area === 'link' ? koiGlowCanvas : null);
     } else if (goldText) {
       window.drawFestivalGoldText(track.canvas, goldText, time * speedSettings(style).speed, zones[area].goldScale);
     } else if (snowState === 'ready') {
@@ -941,7 +944,7 @@ function setAreaTheme(area, theme) {
     const carrySpeed = speedSettings(otherTheme).speed;
     if (zones.hero.style === zones.link.style) {
       mixedAppearance.strongStyle = themeSettings[otherTheme].strongStyle;
-    } else if (otherTheme === theme) {
+    } else if (otherTheme === theme && theme !== 'koi') {
       themeSettings[theme].strongStyle = mixedAppearance.strongStyle;
     }
     if (theme === 'gold' && zones[area === 'hero' ? 'link' : 'hero'].style === theme) {
@@ -1368,8 +1371,11 @@ function initializeLayout(layout) {
     document.title = '节日氛围品专 · BRAND GO';
     initializePreviewTools();
   }
-  document.querySelector('.brand-nav-link[aria-current="page"]').removeAttribute('aria-current');
-  document.querySelector(expanded ? '[href="./#ai-tools"]' : '[href="./#brand-zone"]').setAttribute('aria-current', 'page');
+  const nav = document.querySelector('header.brand-navbar');
+  if (nav) {
+    nav.querySelector('[aria-current="page"]')?.removeAttribute('aria-current');
+    nav.querySelector(expanded ? '[href="./#ai-tools"]' : '[href="./#brand-zone"]').setAttribute('aria-current', 'page');
+  }
   workspace.querySelector('.directory').hidden = expanded;
   festivalLibrary.hidden = !expanded;
   pageThemePicker.hidden = expanded;
@@ -1847,6 +1853,7 @@ function themeAppearance(area) {
   const settings = themeSettings[theme];
   if (zones.hero.style === zones.link.style) return settings;
   const mixed = { ...settings, ...mixedAppearance };
+  if (theme === 'koi') mixed.strongStyle = false;
   if (theme !== 'snow') mixed.speed = speedSettings(theme).speed;
   return mixed;
 }
@@ -1884,8 +1891,9 @@ function renderStrongStyle(parent, settings, area) {
 }
 
 function motionBlendMode(theme, area, strongStyle) {
+  if (theme === 'koi') return 'normal';
   if (theme !== 'snow' && strongStyle) return 'plus-lighter';
-  if (['fireworks', 'koi', 'celebrationTextless', 'spark'].includes(theme)) return 'screen';
+  if (['fireworks', 'celebrationTextless', 'spark'].includes(theme)) return 'screen';
   return theme === 'celebration' && area === 'hero' ? 'screen' : 'normal';
 }
 
@@ -1945,7 +1953,7 @@ function applyMotionAppearance(area) {
   const blendMode = motionBlendMode(zone.style, area, strongStyle);
   track.layer.style.mixBlendMode = blendMode;
   if (area === 'link') {
-    const protectLinkCopy = zone.style === 'confetti' || blendMode === 'plus-lighter' || blendMode === 'screen';
+    const protectLinkCopy = zone.style === 'koi' || zone.style === 'confetti' || blendMode === 'plus-lighter' || blendMode === 'screen';
     scene.dataset.linkCopyFront = String(protectLinkCopy);
     linkCopyLayer.hidden = !protectLinkCopy;
   }
@@ -2314,7 +2322,10 @@ function renderControls() {
   if (bothVideo()) renderSpeedControl(shared,theme);
   if (together && theme === 'gold') renderGoldSizeControl(shared);
   if (together) renderParticleControls(shared,theme,'page');
-  renderStrongStyle(shared, appearance);
+  const hasKoi = areas.some(a => zones[a].style === 'koi');
+  if (!hasKoi) renderStrongStyle(shared, appearance);
+  byId('shared-theme-settings').hidden = !shared.childElementCount;
+  shared.closest('.overall-motion-card').hidden = !shared.childElementCount && pageThemePicker.hidden;
   orderMotionRows(shared);
   for (const area of areas) {
     const style = zones[area].style;
@@ -2329,6 +2340,7 @@ function renderControls() {
     if (!bothVideo() && style !== 'snow') renderSpeedControl(container,style,area);
     if (!together && style === 'gold') renderGoldSizeControl(container);
     if (!together) renderParticleControls(container,style,area);
+    if (hasKoi && style !== 'koi') renderStrongStyle(container, mixedAppearance, area);
     orderMotionRows(container);
   }
   syncDownloads?.();
@@ -2658,7 +2670,6 @@ new ResizeObserver(fitPhoneScene).observe(screen);
 fitPhoneScene();
 const workbenchParams = new URLSearchParams(location.search);
 if (window !== window.top && workbenchParams.get('embed') === '1') {
-  document.querySelector('.brand-navbar').style.setProperty('display', 'none', 'important');
   document.body.style.paddingTop = '0';
   document.documentElement.style.setProperty('--festival-shell-height', '74px');
   window.addEventListener('festival-hide', () => {
@@ -2755,9 +2766,10 @@ function sectionChanges(scope, reset = false) {
     changed = true;
     if (reset) obj[key] = initial;
   }
-  if (!together && global) {
-    check(mixedAppearance,'strongStyle',false);
-    if (bothVideo()) check(mixedPlayback,'speed',1);
+  if (!together) {
+    const hasKoi = areas.some(a => zones[a].style === 'koi');
+    if (hasKoi ? !global && theme !== 'koi' : global) check(mixedAppearance,'strongStyle',false);
+    if (global && bothVideo()) check(mixedPlayback,'speed',1);
   }
   if (global === together) {
     for (const [key, initial] of Object.entries(defaults[theme])) {

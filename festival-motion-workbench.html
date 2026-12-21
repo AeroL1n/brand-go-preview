@@ -8,7 +8,10 @@
     (() => {
       const params = new URLSearchParams(location.search);
       const root = document.documentElement;
-      if (window !== window.top && params.get('embed') === '1') root.setAttribute('data-festival-embedded', '');
+      if (window !== window.top && params.get('embed') === '1') {
+        root.setAttribute('data-festival-embedded', '');
+        window.frameElement?.dispatchEvent(new Event('festival-document-ready'));
+      }
       if (params.get('layout') === 'two') root.setAttribute('data-festival-ai', '');
     })();
   </script>
@@ -34,15 +37,16 @@
   <script src="./style-center-mr-links.js" defer></script>
   <script src="./brandgo-assets/festival-effects/snowflow-renderer.js?v=motion-settings-v2" defer></script>
   <script src="./brandgo-assets/festival-effects/motion-color.js?v=ae-themes-v3" defer></script>
-  <script src="./brandgo-assets/festival-effects/koi/renderer.js?v=diamond-v1" defer></script>
+  <script src="./brandgo-assets/festival-effects/koi/renderer.js?v=koi-split-1" defer></script>
   <script src="./brandgo-assets/festival-effects/gold-text-renderer.js?v=gold-paths-v1" defer></script>
   <script src="./brandgo-assets/workbench-controls.js" defer></script>
   <script src="./brandgo-assets/festival-effects/festive-particles.js?v=flow-2" defer></script>
   <script src="./brandgo-assets/festival-motion-export.js?v=link-contact-2" defer></script>
   <script src="./brandgo-assets/festival-material-checks.js?v=motion-ui-3" defer></script>
-  <script src="./brandgo-assets/festival-motion-workbench.js?v=theme-confirm-3" defer></script>
+  <script src="./brandgo-assets/festival-motion-workbench.js?v=koi-split-1" defer></script>
 </head>
 <body>
+  <template id="standalone-navigation">
   <header class="brand-navbar" data-v-0cf55aad>
     <a class="brand-wordmark" data-v-0cf55aad href="./"><img src="./brandgo-assets/navigation-logo.svg" alt="BRAND GO"></a>
     <nav class="brand-nav-links" data-v-0cf55aad aria-label="主导航">
@@ -56,14 +60,22 @@
       <a class="brand-nav-link" data-v-0cf55aad href="./#ai-tools">AI 小工具</a>
     </nav>
   </header>
+  </template>
+  <script>
+    (() => {
+      const nav = document.getElementById('standalone-navigation');
+      if (document.documentElement.hasAttribute('data-festival-embedded')) nav.remove();
+      else nav.replaceWith(nav.content);
+    })();
+  </script>
 
   <main class="workspace" data-festival-workbench data-layout="one">
     <aside class="directory" aria-label="搜索品专样式">
       <h2>搜索品专样式</h2>
       <ul>
-        <li><a href="./#brand-zone">橱窗品专</a></li>
-        <li><a href="./#customer-lead">客资品专</a></li>
-        <li><a href="./#ecom-preview">电商品专</a></li>
+        <li><a href="./#brand-zone" target="_top">橱窗品专</a></li>
+        <li><a href="./#customer-lead" target="_top">客资品专</a></li>
+        <li><a href="./#ecom-preview" target="_top">电商品专</a></li>
         <li><span class="current" aria-current="page">节日氛围品专</span></li>
         <li><span>Banner品专 <small>待上线</small></span></li>
         <li><span>三卡品专 <small>待上线</small></span></li>
@@ -267,6 +279,9 @@
                     <span class="festival-ad-label">广告</span>
                   </div>
 
+                  <div class="motion-slot link-slot" id="koi-glow" data-style="koi" style="mix-blend-mode: screen" aria-hidden="true" hidden>
+                    <canvas width="786" height="250"></canvas>
+                  </div>
                   <div class="motion-slot link-slot" id="link-layer" aria-hidden="true">
                     <canvas width="786" height="276" id="snow-link"></canvas>
                     <video id="gold-link" muted playsinline preload="auto" hidden></video>
