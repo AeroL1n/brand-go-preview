@@ -1,0 +1,123 @@
+:root {
+  --ai-panel-gap: 20px;
+  --ai-panel-inset: 20px;
+  --ai-panel-radius: 24px;
+  --ai-preview-width: clamp(340px, 27vw, 480px);
+}
+.workspace[data-layout="two"] .creative-surface {
+  grid-template-columns: minmax(0, 1fr) var(--ai-preview-width);
+  gap: var(--ai-panel-gap);
+}
+.workspace[data-layout="two"] .configuration { align-self: stretch; }
+.workspace[data-layout="two"] .configuration-card {
+  position: relative;
+  --workbench-scroll-fade-color: #fff;
+}
+.workspace[data-layout="two"] .configuration-content { flex: 1; }
+.workspace[data-layout="two"] .configuration-card > .workbench-scroll-fade-top { height: 56px; }
+
+.workspace[data-layout="two"] .preview {
+  --preview-toolbar-height: 63px;
+  --preview-transport-height: 114px;
+  --preview-feedback-height: 14px;
+  margin: 0;
+  padding: var(--ai-panel-inset);
+  border-radius: var(--ai-panel-radius);
+  background: #fff;
+}
+.ai-festival-preview-heading {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-self: stretch;
+  margin-block-end: 27px;
+}
+.workspace[data-layout="two"] #playback-time { color: #767676 !important; }
+.ai-preview-range {
+  --workbench-segment-padding: clamp(6px, calc((100cqw - 258px) / 6), 12px);
+  flex: none;
+}
+.workspace[data-layout="two"] .preview :is(.phone, .motion-transport) {
+  --ai-phone-budget: max(96px, 100cqh - var(--preview-toolbar-height) - var(--preview-transport-height) - var(--preview-feedback-height) - var(--ai-preview-heading-extra, 0px));
+  --ai-preview-media: min(calc(100% - 12px), 320px, calc(var(--ai-phone-budget) * 393 / 852));
+}
+.workspace[data-layout="two"] .preview .phone { width: var(--ai-preview-media); }
+.workspace[data-layout="two"] .preview .motion-transport {
+  width: min(100%, max(180px, var(--ai-preview-media)));
+  margin-block-start: 20px;
+}
+.workspace[data-layout="two"] .preview .preview-actions {
+  grid-template-columns: minmax(58px, 1fr) max-content;
+}
+.workspace[data-layout="two"] .preview .preview-action-buttons {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.workspace[data-layout="two"] .preview .motion-timeline { margin-block-start: 0; }
+.workspace[data-layout="two"] .preview .festival-export-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 10px;
+}
+.workspace[data-layout="two"] .preview .festival-export-actions > button {
+  --workbench-preview-action-padding: 8px 10px;
+  --workbench-preview-action-font-size: 12px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+@container festival-preview (max-width: 244px) {
+  .ai-preview-range { flex-basis: 100%; }
+  .ai-preview-range > button { flex: 1; }
+
+}
+
+@media (max-width: 1020px) {
+  .workspace[data-layout="two"] .creative-surface {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 480px) {
+  .workspace[data-layout="two"] { --ai-panel-inset: 16px; }
+  .workspace[data-layout="two"] .festival-library { padding: var(--ai-panel-inset); }
+}
+
+.workspace[data-layout="two"] .festival-library {
+  --festival-library-card-radius: 16px;
+  --theme-ring-width: 2.5px;
+  align-self: start;
+  max-height: 100%;
+}
+.workspace[data-layout="two"] .festival-library-upload {
+  min-height: 26px;
+  padding-block: 2px;
+}
+.workspace[data-layout="two"] .festival-library-grid { gap: 10px; margin-top: 20px; }
+.workspace[data-layout="two"] .festival-library-grid[data-motion-card-style="b"] .theme-gallery-card {
+  border-radius: var(--festival-library-card-radius);
+}
+.workspace[data-layout="two"] .festival-library-grid[data-motion-card-style="b"] .workbench-option-caption {
+  padding-inline: 12px;
+}
+.festival-library-grid .theme-placeholder-status { left: 12px; line-height: 15px; top: 9px; }
+
+/* Center the selection ring on the card edge: green outside, white inside. */
+.festival-library-grid[data-motion-card-style="b"] .theme-gallery-card[aria-pressed="true"],
+.workspace[data-layout="one"] [data-motion-card-style="b"] .theme-current .theme-gallery-card[aria-pressed="true"] {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 var(--theme-ring-width, 2px) var(--festival-active-color);
+}
+.festival-library-grid[data-motion-card-style="b"] .theme-gallery-card[aria-pressed="true"]::after,
+.workspace[data-layout="one"] [data-motion-card-style="b"] .theme-current .theme-gallery-card[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 var(--theme-ring-width, 2px) #fff;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+}

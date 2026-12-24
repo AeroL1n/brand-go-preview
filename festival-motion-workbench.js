@@ -82,11 +82,13 @@ const snowIntensityOptions = [['light', '稀疏'], ['standard', '标准'], ['den
 const goldOriginalColors = { hero: '#F1CCA2', link: '#EBBB88' };
 const sharedSnow = { intensity: 'standard', flakeSize: 1, color: null, strongStyle: false };
 const defaultGoldText = '福';
+// Keep an invalid draft visible if only the bottom controls are replaced.
+let invalidGoldText = null;
 const goldTextPresets = [defaultGoldText, '2027', '喜'];
 const goldTextPreviewTime = text => text === '喜' ? 2.39 : 2.65;
 const goldDigitLimit = 4;
-const sharedGold = { color: null, strongStyle: false, speed: 1, text: defaultGoldText };
-const sharedCelebration = { color: null, strongStyle: false, speed: 1 };
+const sharedGold = { strongStyle: false, speed: 1, text: defaultGoldText };
+const sharedCelebration = { strongStyle: false, speed: 1 };
 const celebrationPresets = [
   { text: '2027', video: 'celebration-hero.webm', poster: themes.celebration.thumbnails.hero.poster },
   { text: '新春快乐', video: 'celebration-hero-spring.webm', poster: 'covers-v2/celebration-hero-spring.webp' },
@@ -95,12 +97,23 @@ const celebrationPresets = [
 let celebrationPreset = celebrationPresets[0];
 let celebrationPrompt = '';
 const particles = window.festivalParticles;
+// Only the active regions own edits. A theme being replaced releases its settings.
+const regionalDefaults = {
+  gold: { color: null },
+  celebration: { color: null, ...particles.defaults },
+  ...Object.fromEntries(Object.keys(particles.specs).map(theme => [
+    theme, { color: null, ...particles.defaults },
+  ])),
+};
+const regionalSettings = Object.fromEntries(Object.entries(regionalDefaults).map(([theme, initial]) => [
+  theme, { hero: { ...initial }, link: { ...initial } },
+]));
 const themeSettings = {
   snow: sharedSnow, gold: sharedGold, celebration: sharedCelebration,
-  fireworks: { color: null, strongStyle: false, speed: 1, ...particles.defaults },
+  fireworks: { strongStyle: false, speed: 1 },
   koi: { color: null, strongStyle: false, speed: 1 },
-  celebrationTextless: { color: null, strongStyle: false, speed: 1, ...particles.defaults },
-  confetti: { color: null, strongStyle: false, speed: 1, ...particles.defaults },
+  celebrationTextless: { strongStyle: false, speed: 1 },
+  confetti: { strongStyle: false, speed: 1 },
   spark: { color: null, strongStyle: false, speed: 1 },
 };
 const sparkPaths = [['original','原轨迹'],['soft','轻起伏'],['wave','双波浪']];
@@ -140,25 +153,30 @@ function renderVisualChoices(container, label, choices, current, choose, tile) {
   container.append(group);
 }
 
-function particleSettings(theme) {
-  const result = particles.settings(theme, themeSettings[theme]);
-  if (result && theme === 'confetti') result.tinted = Boolean(themeSettings[theme].color);
+function particleVariant(theme, area) {
+  return regionalSettings[theme]?.[area]?.variant;
+}
+
+function particleSettings(area) {
+  const theme = zones[area].style;
+  const state = regionalSettings[theme]?.[area];
+  const result = particles.settings(theme, state, area);
+  if (result && theme === 'confetti') result.tinted = Boolean(state.color);
   return result;
 }
 
 function particleTile(button, theme, area, variant, name) {
-  const part = area === 'page' ? 'hero' : area;
-  const state = themeSettings[theme];
-  const spec = particles.specs[theme];
+  const state = regionalSettings[theme][area];
+  const spec = particles.specFor(theme, area);
   const tile = el('div','theme-preview-tile');
   const art = el('span','snow-preset-art');
   art.setAttribute('aria-hidden','true');
   const canvas = el('canvas');
   canvas.width = 786;
-  const height = region => region === 'hero' ? 360 : 250;
+  canvas.height = area === 'hero' ? 360 : 250;
   const original = variant === 'classic' ? el('img') : null;
   if (original) {
-    original.src = effectsPath + themes[theme].thumbnails[part].poster;
+    original.src = effectsPath + themes[theme].thumbnails[area].poster;
     original.alt = '';
     art.append(original);
   }
@@ -180,67 +198,52 @@ function particleTile(button, theme, area, variant, name) {
       original.hidden = false;
       return;
     }
-    canvas.height = height(part);
     const index = spec.cards.findIndex(([id]) => id === variant);
-    particles.draw(canvas, theme, part, spec.poster[part][index], {...particles.defaults, variant});
+    particles.draw(canvas, theme, area, spec.poster[area][index], {...particles.defaults, variant});
   }
   function play(stop) {
-    const opt = particles.settings(theme, {...state,variant});
+    const opt = particles.settings(theme, {...state,variant}, area);
     if (!opt) {
       const video = clip = el('video');
       video.muted = true;
       video.playsInline = true;
       video.onerror = () => { if (clip === video) stop(); };
       video.onplaying = () => { if (clip === video) original.hidden = true; };
-      function start(region) {
-        video.src = effectsPath + themes[theme].thumbnails[region].video;
-        video.playbackRate = speedSettings(theme).speed;
-        video.onended = () => {
-          if (clip !== video) return;
-          if (region === 'link' && area === 'page') start('hero');
-          else stop();
-        };
-        video.play().catch(() => { if (clip === video) stop(); });
-      }
+      video.src = effectsPath + themes[theme].thumbnails[area].video;
+      video.playbackRate = speedSettings(theme).speed;
+      video.onended = () => { if (clip === video) stop(); };
       art.append(video);
-      start(area === 'page' ? 'link' : area);
+      video.play().catch(() => { if (clip === video) stop(); });
       return;
     }
     if (original) original.hidden = true;
     canvas.hidden = false;
+    const duration = sourceDuration(theme,area,variant);
+    const speed = Math.max(minimumSpeed(area,variant),speedSettings(theme).speed);
+    if (theme === 'fireworks') {
+      const video = clip = el('video');
+      video.playsInline = true;
+      video.muted = true;
+      video.src = effectsPath + themes[theme].thumbnails[area].video;
+      video.playbackRate = speed;
+      art.append(video);
+      video.play().catch(() => { if (clip === video) stop(); });
+    }
     let start = performance.now();
-    const handoff = sourceDuration(theme,'link',variant);
-    const speed = Math.max(minimumSpeed(theme,variant),speedSettings(theme).speed);
     function advance(now) {
-      const elapsed = Math.max(0, (now-start)*speed/1000);
-      const region = area === 'page' ? (elapsed < handoff ? 'link' : 'hero') : area;
-      const t = area === 'page' && region === 'hero' ? elapsed-handoff : elapsed;
-      if (!tile.isConnected || t >= sourceDuration(theme,region,variant)) return stop();
-      if (canvas.height !== height(region)) canvas.height = height(region);
-      if (theme === 'fireworks') {
-        if (!clip) {
-          clip = el('video');
-          clip.playsInline = true;
-          clip.muted = true;
-          art.append(clip);
-        }
-        if (clip.dataset.part !== region) {
-          clip.dataset.part = region;
-          clip.src = effectsPath + themes[theme].thumbnails[region].video;
-          clip.playbackRate = speed;
-          const video = clip;
-          video.play().catch(() => { if (clip === video) stop(); });
-        }
-        if (clip.readyState < 2 && !clip.error) {
-          start = now - (elapsed-t)*1000/speed;
-          frame = requestAnimationFrame(advance);
-          return;
-        }
-        const alpha = particles.leadOpacity(region,t,opt);
+      if (clip && clip.readyState < 2 && !clip.error) {
+        start = now;
+        frame = requestAnimationFrame(advance);
+        return;
+      }
+      const t = Math.max(0, (now-start)*speed/1000);
+      if (!tile.isConnected || t >= duration) return stop();
+      if (clip) {
+        const alpha = particles.leadOpacity(area,t,opt);
         clip.style.opacity = alpha;
         if (!alpha && !clip.paused) clip.pause();
       }
-      particles.draw(canvas,theme,region,t,opt);
+      particles.draw(canvas,theme,area,t,opt);
       frame = requestAnimationFrame(advance);
     }
     advance(start);
@@ -250,36 +253,38 @@ function particleTile(button, theme, area, variant, name) {
   return tile;
 }
 
-function renderParticleControls(parent, theme, area) {
-  const spec = particles.specs[theme];
-  if (!spec) return;
-  const state = themeSettings[theme];
-  function replay() {
-    updateChecks();
-    showMobilePreview();
-    switchPreview(area);
-  }
-  renderVisualChoices(parent,'动效样式',spec.cards,() => state.variant, id => {
+function renderParticleStyle(parent, theme, area) {
+  const spec = particles.specFor(theme, area);
+  renderVisualChoices(parent,'动效样式',spec.cards,() => particleVariant(theme,area), id => {
+    const state = regionalSettings[theme][area];
     state.variant = id;
     if (theme === 'fireworks') syncSpeedLimit();
-    if (theme === 'confetti') {
-      const hex = parent.querySelector('[data-confetti-color] .workbench-hex-input');
-      if (hex && !state.color) resetField.get(hex)?.();
+    if (theme === 'confetti' && state.color === null) {
+      const hex = parent.querySelector('.workbench-hex-input');
+      if (hex) resetField.get(hex)?.();
     }
-    replay();
+    updateChecks();
+    switchPreview(area);
   }, (button,id,label) => particleTile(button,theme,area,id,label));
+}
+
+function renderParticleControls(parent, theme, area) {
+  const spec = particles.specFor(theme, area);
+  if (!spec) return;
+  const state = regionalSettings[theme][area];
+  function replay() {
+    updateChecks();
+    switchPreview(area);
+  }
   if (spec.range) {
     motionRange(parent,spec.range,60,125,1,state.extent,100,'%',value => {
       state.extent = value;
-      const part = area === 'page' ? 'hero' : area;
       const index = spec.cards.findIndex(([id]) => id === state.variant);
-      const time = spec.poster[part][index] / speedSettings(theme).speed;
-      // Show the peak during a drag, without jumping back to the lead-in on every step.
-      const offset = area === 'page' ? durationFor('link') : 0;
-      switchPreview(area, false, offset + time);
+      const time = spec.poster[area][index] / speedSettings(theme).speed;
+      switchPreview(area, false, time);
     });
   }
-  const labels = theme === 'celebrationTextless' ? ['较少','标准','较多'] : ['稀疏','标准','密集'];
+  const labels = spec.labels ?? ['稀疏','标准','密集'];
   addMotionChoices(parent, spec.choices, labels.map((label,i) => [i,label]), () => state.amount, value => {
     state.amount = value;
     replay();
@@ -291,7 +296,6 @@ function renderSparkControls(container, area) {
     sparkSelection[area] = path;
     applyMotionAppearance(area);
     updateChecks();
-    showMobilePreview();
     switchPreview(area);
   }, (button,path,label) => makeMotionThumbnail(button, {
     poster: 'covers-v2/spark-' + area + '-' + path + '.webp',
@@ -399,7 +403,6 @@ function renderKoiControls(container, area) {
     const t = area === 'hero' ? .65 : 1.14;
     renderVisualChoices(container,'锦鲤形状',[['original','原版'],['fan','扇尾']],() => settings.fishShape, value => {
       change('fishShape',value,t);
-      showMobilePreview();
       switchPreview(area);
     }, (button,value,name) => koiTile(button,name,area,settings,value,posters));
     renderMotionColor(container,'锦鲤颜色',settings.fishColor,'#FF354F',value => change('fishColor', value), { area: area === 'page' ? null : area });
@@ -407,7 +410,7 @@ function renderKoiControls(container, area) {
   prepare();
 }
 
-// A mixed pair has two distinct themes. Each keeps its own color across swaps.
+// Mixed themes share contrast and, when both support it, playback speed.
 const mixedAppearance = { strongStyle: false };
 const mixedPlayback = { speed: 1 };
 function bothVideo() {
@@ -444,12 +447,9 @@ const highlight = byId('preview-highlight');
 const previewButtons = [...document.querySelectorAll('[data-preview]')];
 const highlightHero = byId('preview-highlight-hero');
 const highlightLink = byId('preview-highlight-link');
-const linkCopyLayer = scene.querySelector('.festival-brand-info').cloneNode(true);
-linkCopyLayer.classList.add('festival-link-copy-layer');
-linkCopyLayer.hidden = true;
-scene.append(linkCopyLayer);
 const festivalSurface = byId('festival-surface');
 const workspace = festivalSurface.closest('.workspace');
+const workbenchParams = new URLSearchParams(location.search);
 const festivalLibrary = byId('festival-library');
 const libraryGrid = byId('festival-library-grid');
 const mobilePanelButtons = [...festivalSurface.querySelectorAll('[data-mobile-panel-target]')];
@@ -457,7 +457,6 @@ const mobileConfigurationButton = mobilePanelButtons.find((button) => button.dat
 const mobilePreviewButton = mobilePanelButtons.find((button) => button.dataset.mobilePanelTarget === 'preview');
 const seek = byId('motion-seek');
 const handoffMarker = byId('handoff-marker');
-const frameInspection = byId('frame-inspection');
 const image = byId('preview-image');
 const demoImage = image.getAttribute('src');
 const motionConfiguration = byId('motion-configuration');
@@ -472,6 +471,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let mode = 'page';
 let playing = false;
+let pendingMotionPreview = false;
 let position = 0;
 let previousFrame;
 let frameRequest;
@@ -491,7 +491,11 @@ function el(tag, className, value) {
 const segmentSelector = '.configuration-mode,.workbench-segmented,.mobile-workspace-switch > div';
 function alignPill(group) {
   const button = group.querySelector(':scope > button[aria-pressed=true]:not([hidden])');
-  if (!button?.offsetWidth) return;
+  if (!button) {
+    group.classList.remove('motion-segments');
+    return;
+  }
+  if (!button.offsetWidth) return;
   group.classList.add('motion-segments');
   for (const [key, n] of Object.entries({x:button.offsetLeft,top:button.offsetTop,width:button.offsetWidth,height:button.offsetHeight})) {
     group.style.setProperty('--pill-' + key, n + 'px');
@@ -695,16 +699,17 @@ function seconds(value) { return value.toFixed(2) + ' 秒'; }
 
 // Keep the full exit of each clip by limiting its controls, not trimming frames.
 const regionLimit = 5;
-function sourceDuration(theme,area,variant=themeSettings[theme].variant) {
+function sourceDuration(theme,area,variant=particleVariant(theme,area)) {
   const fuse = theme === 'fireworks' && particles.fuseFor(area,variant);
   return fuse ? fuse.duration : videoFrames[theme][area] / videoFrameRate;
 }
-function minimumSpeed(theme,variant=themeSettings[theme].variant) {
+function minimumSpeed(previewArea,previewVariant) {
   let min = .5;
   for (const area of areas) {
     const style = zones[area].style;
     if (style === 'snow') continue;
-    const duration = sourceDuration(style,area,style===theme ? variant : themeSettings[style].variant);
+    // A hovered card overrides just its region. The other clip keeps its actual timing.
+    const duration = sourceDuration(style,area,area === previewArea ? previewVariant : undefined);
     // A shared slider must satisfy both clips. Round up to its next tenth.
     min = Math.max(min,Math.ceil(duration * 10 / regionLimit) / 10);
   }
@@ -743,7 +748,9 @@ function customGoldText(area) {
 
 function paintTrack(area, time, plan) {
   const track = preview[area];
-  const active = !motionConfiguration.hidden && time >= 0 && time < plan[area];
+  // At zero, show the unobstructed artwork until the user starts playback.
+  const staticArtwork = motionConfiguration.hidden && !playing && position === 0;
+  const active = !staticArtwork && time >= 0 && time < plan[area];
   track.layer.hidden = !active;
   if (area === 'link') koiGlow.hidden = !active || zones.link.style !== 'koi' || !window.festivalKoi.ready;
   if (!active) {
@@ -753,7 +760,7 @@ function paintTrack(area, time, plan) {
   const style = zones[area].style;
   const goldText = customGoldText(area);
   const koi = window.festivalKoi.ready && customKoi(area);
-  const params = particleSettings(style);
+  const params = particleSettings(area);
   const lead = params && style === 'fireworks' ? particles.leadOpacity(area,time * speedSettings(style).speed,params) : 0;
   const usesVideo = style !== 'snow' && !goldText && !koi && (!params || lead > 0);
   track.video.style.opacity = lead || 1;
@@ -795,13 +802,18 @@ function paint() {
 }
 
 function setPlaying(value) {
-  playing = value && !motionConfiguration.hidden;
+  if (value && previewPanelHidden()) {
+    if (!motionConfiguration.hidden) pendingMotionPreview = true;
+    value = false;
+  }
+  playing = value;
   if (playing) clearPreviewHighlight(true);
   for (const button of previewButtons) {
     const current = button.dataset.preview === mode;
     button.setAttribute('aria-pressed', current);
     if (workspace.dataset.layout === 'one') {
-      button.setAttribute('aria-label', button.textContent + (current && playing ? '，暂停' : '，播放'));
+      const action = button.dataset.preview === 'page' ? '从头播放' : current && playing ? '暂停' : '播放';
+      button.setAttribute('aria-label', button.textContent + '，' + action);
     }
   }
   const playButton = byId('pause');
@@ -825,7 +837,7 @@ function tick(now) {
   const area = mode === 'page' ? (position < plan.start ? 'link' : 'hero') : mode;
   const style = zones[area].style;
   const { video } = preview[area];
-  if (style !== 'snow' && !customGoldText(area) && (style === 'fireworks' || !particleSettings(style)) && !video.error && video.readyState < 2) {
+  if (style !== 'snow' && !customGoldText(area) && (style === 'fireworks' || !particleSettings(area)) && !video.error && video.readyState < 2) {
     previousFrame = undefined;
     frameRequest = requestAnimationFrame(tick);
     return;
@@ -850,14 +862,11 @@ function updateHandoffMarker(plan) {
   handoffMarker.style.left = (100 * plan.start / plan.end) + '%';
 }
 
-function clearFrameInspection() {
-  frameInspection.hidden = true;
-}
-
 function switchPreview(target, play = true, at = 0) {
   mode = target;
-  position = at;
-  clearFrameInspection();
+  // A hidden panel cannot show either playback or a representative edit frame.
+  pendingMotionPreview = !motionConfiguration.hidden && previewPanelHidden();
+  position = pendingMotionPreview ? 0 : at;
   updateHandoffMarker(playbackPlan());
   setPlaying(play);
 }
@@ -865,22 +874,33 @@ function switchPreview(target, play = true, at = 0) {
 function previewStill(area, time) {
   const lastFrame = Math.max(0, (area === 'page' ? playbackPlan().end : durationFor(area)) - 1 / 60);
   switchPreview(area, false, Math.min(time, lastFrame));
-  frameInspection.hidden = false;
+}
+
+function previewPanelHidden() {
+  return festivalSurface.dataset.mobilePanel !== 'preview' && mobilePreviewButton.getClientRects().length > 0;
+}
+
+function syncPreviewVisibility() {
+  if (previewPanelHidden()) {
+    if (playing) {
+      pendingMotionPreview = !motionConfiguration.hidden;
+      setPlaying(false);
+    }
+  } else if (pendingMotionPreview && !motionConfiguration.hidden) {
+    switchPreview(mode);
+  }
 }
 
 function selectMobilePanel(button) {
   cancelThumbnailPreviews();
+  // Leaving the materials preview always pauses it, including during a layout change.
+  if (motionConfiguration.hidden && playing && button !== mobilePreviewButton) setPlaying(false);
   festivalSurface.dataset.mobilePanel = button.dataset.mobilePanelTarget;
   for (const option of mobilePanelButtons) option.setAttribute('aria-pressed', option === button);
+  syncPreviewVisibility();
   if (button === mobilePreviewButton) paint();
 }
-
-function showMobilePreview() {
-  if (workspace.dataset.layout === 'two') return;
-  if (!mobilePreviewButton.getClientRects().length || festivalSurface.dataset.mobilePanel === 'preview') return;
-  selectMobilePanel(mobilePreviewButton);
-  mobilePreviewButton.focus({ preventScroll: true });
-}
+window.addEventListener('resize', syncPreviewVisibility);
 
 function updateChecks() {
   const plan = playbackPlan();
@@ -889,7 +909,7 @@ function updateChecks() {
   for (const area of areas) {
     const zone = zones[area];
     const video = preview[area].video;
-    const failed = zone.style === 'snow' ? snowState === 'error' : !customGoldText(area) && (zone.style === 'fireworks' || !particleSettings(zone.style)) && Boolean(video.error);
+    const failed = zone.style === 'snow' ? snowState === 'error' : !customGoldText(area) && (zone.style === 'fireworks' || !particleSettings(area)) && Boolean(video.error);
     if (failed) failedAreas.push(areaNames[area]);
   }
   const mediaError = byId('preview-media-error');
@@ -903,11 +923,14 @@ function showThemeState() {
   for (const area of areas) {
     const name = themes[zones[area].style].label;
     const trigger = byId(area + '-theme');
-    trigger.textContent = name;
-    trigger.setAttribute('aria-label', name + '，更换' + areaNames[area] + '主题');
+    const currentName = byId(area + '-theme-name');
+    currentName.textContent = name;
+    currentName.title = name;
+    trigger.setAttribute('aria-label', '更换主题（' + areaNames[area] + '）');
+    trigger.setAttribute('aria-describedby', currentName.id);
   }
   const title = byId(expanded ? 'festival-library-title' : 'theme-title');
-  title.textContent = '动效主题';
+  title.textContent = '整套主题';
   if (!together) title.append(el('span', 'combo-tag', '自定义组合'));
   if (!expanded) renderThemeShortcuts(together ? zones.hero.style : null);
   for (const card of libraryGrid.querySelectorAll('[data-theme]')) {
@@ -935,24 +958,39 @@ function renderThemeShortcuts(theme) {
   if (focusedCard) pageThemeCurrent.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 
-function setAreaTheme(area, theme) {
+// Reset the outgoing state before changing the theme IDs. This also handles
+// applying a complete theme that already occupies one half of a mixed pair.
+function discardThemeEdits(scope) {
+  const whole = scope === 'page';
+  const mixed = zones.hero.style !== zones.link.style;
+  if (whole) sectionChanges('shared-theme', true);
+  for (const area of whole ? areas : [scope]) {
+    const zone = zones[area];
+    sectionChanges(area, true);
+    if (zone.style === 'snow') {
+      // sectionChanges restored the edited keys. Update the renderer as well.
+      snow.update(zone.snow.values);
+      zone.snow.values = {};
+      snow.setAppearance(area, snowAppearance(area));
+    }
+    // A shared theme still in use by the other region keeps its common controls.
+    if (whole || mixed) Object.assign(themeSettings[zone.style], defaults[zone.style]);
+  }
+}
 
+function setAreaTheme(area, theme) {
   if (zones[area].style !== theme) {
     const finishMotion = beforeThemeChange();
     const restore = themeAnchor ?? pinHeading(area);
-    const otherTheme = zones[area === 'hero' ? 'link' : 'hero'].style;
-    const carrySpeed = speedSettings(otherTheme).speed;
-    if (zones.hero.style === zones.link.style) {
-      mixedAppearance.strongStyle = themeSettings[otherTheme].strongStyle;
-    } else if (otherTheme === theme && theme !== 'koi') {
-      themeSettings[theme].strongStyle = mixedAppearance.strongStyle;
-    }
-    if (theme === 'gold' && zones[area === 'hero' ? 'link' : 'hero'].style === theme) {
-      const size = Math.min(1.04,zones[area === 'hero' ? 'link' : 'hero'].goldScale);
-      for (const zone of Object.values(zones)) zone.goldScale = size;
-    }
+    const other = area === 'hero' ? 'link' : 'hero';
+    const otherTheme = zones[other].style;
+    const { speed, strongStyle } = themeAppearance(other);
+    discardThemeEdits(area);
     zones[area].style = theme;
-    if (carrySpeed !== undefined) speedSettings(otherTheme).speed = carrySpeed;
+    if (theme === 'snow') snow.setAppearance(area, snowAppearance(area));
+    const appearance = otherTheme === theme ? themeSettings[theme] : mixedAppearance;
+    appearance.strongStyle = strongStyle;
+    if (speed !== undefined) speedSettings(otherTheme).speed = speed;
     areas.forEach(applyMotionAppearance);
     showThemeState();
     renderControls();
@@ -960,7 +998,6 @@ function setAreaTheme(area, theme) {
     finishMotion();
     updateChecks();
   }
-  showMobilePreview();
   switchPreview(area);
 }
 
@@ -1113,12 +1150,14 @@ function themesForScope(scope) {
 
 const switchConfirm = byId('theme-switch-confirm');
 
-function needsThemeConfirmation(theme) {
+function needsThemeConfirmation(theme, scope) {
+  if (scope !== 'page') {
+    return zones[scope].style !== theme && sectionChanges(scope);
+  }
   if (zones.hero.style !== zones.link.style) return true;
   if (zones.hero.style === theme) return false;
   // Use the same defaults as module reset, including edits returned to their initial value.
-  return ['shared-theme', ...areas].some(scope => sectionChanges(scope)) ||
-    Boolean(motionConfiguration.querySelector('input[aria-invalid="true"]'));
+  return ['shared-theme', ...areas].some(section => sectionChanges(section));
 }
 
 function applyThemeSelection(theme, scope) {
@@ -1128,7 +1167,6 @@ function applyThemeSelection(theme, scope) {
     return;
   }
   const expanded = workspace.dataset.layout === 'two';
-  if (!expanded) showMobilePreview();
   if (areas.every(area => zones[area].style === theme)) switchPreview('page');
   else setTheme(theme);
   if (expanded && mobileConfigurationButton.getClientRects().length) {
@@ -1138,18 +1176,30 @@ function applyThemeSelection(theme, scope) {
 }
 
 function requestThemeSelection(theme, scope) {
-  if (scope !== 'page' || !needsThemeConfirmation(theme)) {
+  if (!needsThemeConfirmation(theme, scope)) {
     applyThemeSelection(theme, scope);
     return;
   }
   const resume = playing;
   if (resume) setPlaying(false);
   cancelThumbnailPreviews();
-  byId('theme-switch-message').textContent =
-    '切换到「' + themes[theme].label + '」将替换顶部和底部动效。';
+  const name = themes[theme].label;
+  const title = byId('theme-switch-title');
+  const message = byId('theme-switch-message');
+  if (scope !== 'page') {
+    title.textContent = '切换' + areaNames[scope] + '？';
+    message.textContent = '切换到「' + name + '」后，当前' + areaNames[scope] + '的自定义设置将丢失。';
+  } else if (zones.hero.style !== zones.link.style) {
+    title.textContent = '替换当前动效组合？';
+    message.textContent = '顶部和底部动效将统一切换为「' + name + '」，当前组合及自定义设置将丢失。';
+  } else {
+    title.textContent = '切换到「' + name + '」？';
+    message.textContent = '切换后，当前主题的自定义设置将丢失。';
+  }
   // Esc and light dismissal can leave the last method="dialog" value in place.
   switchConfirm.returnValue = '';
   switchConfirm.addEventListener('close', () => {
+    if (switchConfirm.returnValue === 'leave') return;
     if (switchConfirm.returnValue === 'apply') applyThemeSelection(theme, scope);
     else if (resume) setPlaying(true);
   }, { once: true });
@@ -1271,14 +1321,24 @@ function setupDownloads(downloads) {
   row.append(copy, go);
   exports.append(row);
   go.addEventListener('click', () => {
+    const invalid = invalidMotionInput();
+    if (invalid) {
+      if (motionConfiguration.hidden) byId('motion-configuration-tab').click();
+      if (mobileConfigurationButton.getClientRects().length) selectMobilePanel(mobileConfigurationButton);
+      setPlaying(false);
+      invalid.focus({ preventScroll: true });
+      invalid.closest('.gold-text-field').scrollIntoView({ block: 'center', behavior: 'instant' });
+      return;
+    }
     const key = 'festival-hera-demo';
     try {
       const draft = motionSnapshot().map(item => ({
         ...item, label: themes[item.theme].label, areaName: areaNames[item.area],
-        trajectory: item.particles ? particles.specs[item.theme].cards.find(([id]) => id === item.particles.variant)[1]
-            : item.theme === 'spark' ? sparkPaths.find(([key]) => key === sparkSelection[item.area])[1]
+        trajectory: particles.specFor(item.theme, item.area)?.cards
+          .find(([id]) => id === particleVariant(item.theme, item.area))?.[1]
+          ?? (item.theme === 'spark' ? sparkPaths.find(([key]) => key === sparkSelection[item.area])[1]
             : item.area === 'hero' && item.theme === 'celebration' ? celebrationPreset.text
-            : preview[item.area].controls.querySelector('[data-snow-preset][aria-pressed="true"]')?.textContent
+            : preview[item.area].controls.querySelector('[data-snow-preset][aria-pressed="true"]')?.textContent)
       }));
       const missing = draft.find(item => !(item.duration > 0) || (item.theme !== 'snow' && !item.videoSource));
       if (missing) {
@@ -1341,12 +1401,9 @@ function initializeAiPreview() {
   const previewPanel = byId('festival-preview');
   const range = previewPanel.querySelector('.preview-switch');
   range.className = 'workbench-segmented ai-preview-range';
-  const buttons = new Map([...range.querySelectorAll('[data-preview]')]
-    .map(button => [button.dataset.preview, button]));
-  for (const scope of ['page', 'hero', 'link']) {
-    const button = buttons.get(scope);
+  for (const button of previewButtons) {
     button.setAttribute('aria-controls', 'phone-screen');
-    range.append(button);
+    button.textContent = button.dataset.preview === 'page' ? '完整效果' : areaNames[button.dataset.preview];
   }
   const heading = el('div', 'ai-festival-preview-heading');
   heading.append(range);
@@ -1471,7 +1528,7 @@ function openThemeLibrary(scope) {
   // Capture before dialog focus restoration or a pending smooth scroll can move the pane.
   configurationContent.scrollTo({top: configurationContent.scrollTop, behavior: 'instant'});
   themeAnchor = scope === 'page' ? null : pinHeading(scope);
-  byId('theme-library-title').textContent = scope === 'page' ? '全部主题' : '选择' + areaNames[scope] + '主题';
+  byId('theme-library-title').textContent = scope === 'page' ? '选择动效主题' : '更换' + areaNames[scope];
   clearThemeGallery();
   const cards = themesForScope(scope).map(([key, details]) => makeThemeCard(key, details, scope));
   themeGallery.replaceChildren(...cards);
@@ -1483,10 +1540,7 @@ function setTheme(theme) {
   const finishMotion = beforeThemeChange();
   const savedTop = configurationContent.scrollTop;
   clearHeadingSpace();
-  if (theme === 'gold') {
-    const size = Math.min(1.04,zones.hero.style === 'gold' ? zones.hero.goldScale : zones.link.goldScale);
-    for (const zone of Object.values(zones)) zone.goldScale = size;
-  }
+  discardThemeEdits('page');
   for (const area of areas) zones[area].style = theme;
   areas.forEach(applyMotionAppearance);
   showThemeState();
@@ -1575,8 +1629,9 @@ function addMotionChoices(parent, name, options, readValue, onChange) {
 }
 
 function snowAppearance(area) {
-  const { intensity, flakeSize } = sharedSnow;
-  return { intensity, flakeSize, fallDensity: zones[area].snow.fallDensity };
+  const { intensity } = sharedSnow;
+  const { fallDensity } = zones[area].snow;
+  return { intensity, flakeSize: sharedSnow.flakeSize, fallDensity };
 }
 
 function refreshSnowAppearance(area) {
@@ -1584,15 +1639,13 @@ function refreshSnowAppearance(area) {
   applyMotionAppearance(area);
 }
 
-function renderSnowAppearanceControls(parent, area) {
-  const update = (key, value) => {
-    sharedSnow[key] = value;
-    for (const target of areas) refreshSnowAppearance(target);
-  };
-  const replay = () => switchPreview(area ?? 'page');
-  addMotionChoices(parent, '雪花密度', snowIntensityOptions, () => sharedSnow.intensity, (value) => {
-    update('intensity', value);
-    replay();
+function renderSnowAppearanceControls(parent, scope) {
+  addMotionChoices(parent, '雪花密度', snowIntensityOptions, () => sharedSnow.intensity, value => {
+    sharedSnow.intensity = value;
+    for (const area of areas) {
+      if (zones[area].style === 'snow') snow.setAppearance(area, snowAppearance(area));
+    }
+    switchPreview(scope);
   });
 }
 
@@ -1653,7 +1706,7 @@ function motionRange(group, label, min, max, step, value, initial, unit, apply, 
   markDefault();
   function display() {
     const v = input.valueAsNumber;
-    rail.style.setProperty('--snow-progress', fraction(v) * 100 + '%');
+    rail.style.setProperty('--snow-fraction', fraction(v));
     editor.value = v.toFixed(digits);
     input.setAttribute('aria-valuetext', editor.value + ' ' + unit);
   }
@@ -1819,7 +1872,7 @@ function renderSnowfallControls(parent) {
   parent.append(group);
 }
 
-function renderSnowControls(parent, area, together) {
+function renderSnowControls(parent, area) {
   const state = zones[area].snow;
   const group = el('fieldset');
   group.append(el('legend', '', '动效样式'));
@@ -1830,7 +1883,7 @@ function renderSnowControls(parent, area, together) {
   group.append(presets);
   parent.append(group);
   updateSnowPresetIndicators(area);
-  if (!together) renderSnowAppearanceControls(parent, area);
+  if (zones.hero.style !== zones.link.style) renderSnowAppearanceControls(parent, area);
   if (area === 'hero') renderSnowfallControls(parent);
 
   if (area === 'link') {
@@ -1839,7 +1892,6 @@ function renderSnowControls(parent, area, together) {
       state.values.linkSnowEnabled = Number(enabled);
       snow.update({ linkSnowEnabled: Number(enabled) });
       updateChecks();
-      showMobilePreview();
       const frame = snow.inspectionFrame('linkSnowEnabled');
       previewStill('link', frame.time);
     });
@@ -1850,7 +1902,9 @@ function renderSnowControls(parent, area, together) {
 
 function themeAppearance(area) {
   const theme = zones[area].style;
-  const settings = themeSettings[theme];
+  const shared = themeSettings[theme];
+  const region = regionalSettings[theme]?.[area];
+  const settings = region ? { ...shared, color: region.color } : shared;
   if (zones.hero.style === zones.link.style) return settings;
   const mixed = { ...settings, ...mixedAppearance };
   if (theme === 'koi') mixed.strongStyle = false;
@@ -1858,12 +1912,28 @@ function themeAppearance(area) {
   return mixed;
 }
 
+// Allow for the blurred scroll edges as well as the actual clipping boundary.
+function placeMotionTips() {
+  const triggers = motionConfiguration.querySelectorAll('.contrast-help:is(:hover,:focus), .zone-reset:not([hidden]):is(:hover,:focus-visible)');
+  for (const trigger of triggers) {
+    const host = trigger.closest('.contrast-line') || trigger;
+    const rect = trigger.getBoundingClientRect();
+    const pane = configurationContent.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    const above = mid - pane.top;
+    const below = pane.bottom - mid;
+    const height = host.querySelector('[role="tooltip"]').offsetHeight + 20;
+    host.toggleAttribute('data-tip-below', above < height + 56 && below > above);
+  }
+}
+configurationContent.addEventListener('scroll', placeMotionTips, { passive: true });
+new ResizeObserver(placeMotionTips).observe(configurationContent);
+
 function renderStrongStyle(parent, settings, area) {
   const clarity = addMotionSwitch(parent, '增强对比', settings.strongStyle, (enabled) => {
     settings.strongStyle = enabled;
     if (area) applyMotionAppearance(area);
     else areas.forEach(applyMotionAppearance);
-    showMobilePreview();
     switchPreview(area ?? 'page');
   });
   const help = el('button', 'contrast-help');
@@ -1886,8 +1956,15 @@ function renderStrongStyle(parent, settings, area) {
   label.htmlFor = toggle.id;
   caption.append(label, help, tip);
   line.append(caption, clarity);
+  help.addEventListener('pointerenter', placeMotionTips);
+  help.addEventListener('focus', placeMotionTips);
   help.onclick = () => help.focus({preventScroll:true});
   help.onkeydown = e => { if (e.key === 'Escape') help.blur(); };
+}
+
+// Bottom effects always sit between the ad and the notes card, regardless of blend mode.
+function foregroundHero(theme, area) {
+  return area === 'hero' && theme === 'koi';
 }
 
 function motionBlendMode(theme, area, strongStyle) {
@@ -1952,24 +2029,24 @@ function applyMotionAppearance(area) {
   track.video.style.filter = filter;
   const blendMode = motionBlendMode(zone.style, area, strongStyle);
   track.layer.style.mixBlendMode = blendMode;
-  if (area === 'link') {
-    const protectLinkCopy = zone.style === 'koi' || zone.style === 'confetti' || blendMode === 'plus-lighter' || blendMode === 'screen';
-    scene.dataset.linkCopyFront = String(protectLinkCopy);
-    linkCopyLayer.hidden = !protectLinkCopy;
-  }
+  track.layer.style.zIndex = foregroundHero(zone.style, area) ? '5' : '';
 }
 
 // Freeze the frame being edited. If the requested clip is off screen or
 // playback has ended, use a representative frame instead of the blank lead-in.
 function previewMotionColor(scope, paper) {
+  if (previewPanelHidden()) return switchPreview(scope || mode);
   const plan = playbackPlan();
   const active = mode === 'page' ? (position < plan.start ? 'link' : 'hero') : mode;
   const localTime = position - (mode === 'page' && active === 'hero' ? plan.start : 0);
   const inClip = localTime > 0 && localTime < plan[active] - 1 / 60;
   if ((!scope || scope === active) && inClip) {
+    // Keep the visible frame when isolating a region for color editing.
+    if (scope && mode === 'page') {
+      return previewStill(scope, localTime);
+    }
     if (playing) setPlaying(false);
     else paint();
-    frameInspection.hidden = false;
     return;
   }
   const target = scope || mode;
@@ -1992,7 +2069,7 @@ function previewMotionColor(scope, paper) {
   previewStill(target, time + (target === 'page' && area === 'hero' ? plan.start : 0));
 }
 
-function renderMotionColor(parent, label, customColor, original, onChange, { isGold = false, area } = {}) {
+function renderMotionColor(parent, label, customColor, original, onChange, { area } = {}) {
   const group = el('section', 'motion-color');
   group.setAttribute('aria-label', label);
   const freeze = () => previewMotionColor(area, label === '福纸颜色');
@@ -2006,22 +2083,16 @@ function renderMotionColor(parent, label, customColor, original, onChange, { isG
       onChange(value);
       freeze();
       syncResets();
-      if (isGold) hex.removeAttribute('title');
     },
   });
   const hex = field.element.querySelector('.workbench-hex-input');
   const hexField = el('label', 'material-hex-field motion-hex-field');
   hex.before(hexField);
   hexField.append(hex);
-  const describeOriginalColor = () => {
-    if (isGold) hex.title = '此处显示顶部原色色值，顶部和底部各自保留主题原色。';
-  };
   function showOriginal() {
     field.setValue(typeof original === 'function' ? original() : original);
-    describeOriginalColor();
   }
   if (typeof original === 'function') {
-    group.dataset.confettiColor = '';
     hex.addEventListener('blur', () => {
       if (hex.value.trim()) return;
       showOriginal();
@@ -2041,14 +2112,13 @@ let syncSpeedLimit = () => {};
 let syncSnowLimit = () => {};
 function renderSpeedControl(parent, theme, area = 'page') {
   const settings = speedSettings(theme);
-  const bounds = motionRange(parent, '播放速度', minimumSpeed(theme), 2, .1, settings.speed, 1, '×', value => {
+  const bounds = motionRange(parent, '播放速度', minimumSpeed(), 2, .1, settings.speed, 1, '×', value => {
     settings.speed = value;
     updateChecks();
-    showMobilePreview();
     switchPreview(area);
   });
   syncSpeedLimit = () => {
-    const min = minimumSpeed(theme);
+    const min = minimumSpeed();
     settings.speed = Math.max(min,settings.speed);
     bounds(min,2,settings.speed);
   };
@@ -2113,7 +2183,6 @@ function renderCelebrationTextPresets(parent) {
       }
       applyMotionAppearance('hero');
       updateChecks();
-      showMobilePreview();
       switchPreview('hero');
     });
     grid.append(makeMotionThumbnail(button, preset, preset.text, 'snow-preset-art', 1));
@@ -2167,7 +2236,7 @@ function renderGoldTextControl(parent) {
   input.type = 'text';
   input.setAttribute('aria-labelledby', label.id);
   input.setAttribute('aria-describedby', feedback.id);
-  input.value = sharedGold.text;
+  input.value = invalidGoldText ?? sharedGold.text;
   input.placeholder = defaultGoldText;
 
   function applyText(text) {
@@ -2184,7 +2253,6 @@ function renderGoldTextControl(parent) {
     button.addEventListener('click', () => {
       input.value = text;
       update();
-      showMobilePreview();
       switchPreview('hero');
     });
     presetButtons.set(text, button);
@@ -2221,6 +2289,7 @@ function renderGoldTextControl(parent) {
         effect.onfinish = () => { feedback.hidden = valid; };
       }
     }
+    invalidGoldText = valid ? null : draft;
     if (!valid) {
       input.setAttribute('aria-invalid', 'true');
       syncDownloads?.();
@@ -2256,16 +2325,13 @@ function renderGoldTextControl(parent) {
   update();
 }
 
-function renderGoldSizeControl(parent) {
-  const target = areas.filter(a => zones[a].style === 'gold');
-  const limit = target.includes('link') ? 104 : 108;
-  motionRange(parent, '动效大小', 50, limit, 1, Math.round(zones[target[0]].goldScale*100), 100, '%', value => {
-    for (const area of target) {
-      zones[area].goldScale = value / 100;
-      applyMotionAppearance(area);
-    }
-    showMobilePreview();
-    switchPreview(target.length === 2 ? 'page' : target[0]);
+function renderGoldSizeControl(parent, area) {
+  const zone = zones[area];
+  const limit = area === 'link' ? 104 : 108;
+  motionRange(parent, '动效大小', 50, limit, 1, Math.round(zone.goldScale*100), 100, '%', value => {
+    zone.goldScale = value / 100;
+    applyMotionAppearance(area);
+    switchPreview(area);
   });
 }
 
@@ -2275,8 +2341,10 @@ const motionRowOrder = [
   'fieldset:has(> .snow-presets)',
   '.gold-text-field',
   '.motion-color',
-  '.snow-range-row, .snowfall-controls',
   '.motion-choice-row:has(> .workbench-segmented)',
+  '.snow-range-row',
+  // Keep the main effect's density outside the secondary snowfall group.
+  '.snowfall-controls',
   '.workbench-switch, .contrast-line',
 ];
 
@@ -2303,25 +2371,24 @@ function renderControls() {
   if (currentThumbnail && motionConfiguration.contains(currentThumbnail.tile)) cancelThumbnailPreviews();
   shared.replaceChildren();
   const appearance = together ? themeSettings[theme] : mixedAppearance;
+  const sharedColor = together && (theme === 'snow' || theme === 'spark');
   function colorField(parent, area) {
     const style = zones[area].style;
-    const settings = themeSettings[style];
+    const settings = regionalSettings[style]?.[area] ?? themeSettings[style];
     const original = style === 'confetti'
-      ? () => particles.specs.confetti.colors[themeSettings.confetti.variant]
+      ? () => particles.specs.confetti.colors[settings.variant]
       : style === 'snow' ? '#FFFFFF' : themes[style].originalColor ?? goldOriginalColors[area];
     const label = style === 'confetti' ? '彩带颜色' : '动效颜色';
     renderMotionColor(parent, label, settings.color, original, value => {
       settings.color = value;
-      if (together) areas.forEach(applyMotionAppearance);
+      if (sharedColor) areas.forEach(applyMotionAppearance);
       else applyMotionAppearance(area);
-    }, { isGold: style === 'gold' && together, area: together ? null : area });
+    }, { area: sharedColor ? null : area });
   }
-  if (together && theme === 'snow') renderSnowAppearanceControls(shared);
   if (together && theme === 'koi') renderKoiControls(shared,'page');
-  if (together && theme !== 'koi') colorField(shared, 'hero');
+  if (sharedColor) colorField(shared, 'hero');
+  if (together && theme === 'snow') renderSnowAppearanceControls(shared, 'page');
   if (bothVideo()) renderSpeedControl(shared,theme);
-  if (together && theme === 'gold') renderGoldSizeControl(shared);
-  if (together) renderParticleControls(shared,theme,'page');
   const hasKoi = areas.some(a => zones[a].style === 'koi');
   if (!hasKoi) renderStrongStyle(shared, appearance);
   byId('shared-theme-settings').hidden = !shared.childElementCount;
@@ -2333,13 +2400,15 @@ function renderControls() {
     container.replaceChildren();
     if (style === 'gold' && area === 'hero') renderGoldTextControl(container);
     if (style === 'celebration' && area === 'hero') renderCelebrationTextPresets(container);
-    if (style === 'snow') renderSnowControls(container, area, together);
+    if (style === 'snow') renderSnowControls(container, area);
     if (style === 'spark') renderSparkControls(container,area);
+    const particleSpec = particles.specFor(style, area);
+    if (particleSpec) renderParticleStyle(container,style,area);
     if (style === 'koi' && (!together || area === 'hero')) renderKoiControls(container,area);
-    if (!together && style !== 'koi') colorField(container, area);
+    if (!sharedColor && style !== 'koi') colorField(container, area);
     if (!bothVideo() && style !== 'snow') renderSpeedControl(container,style,area);
-    if (!together && style === 'gold') renderGoldSizeControl(container);
-    if (!together) renderParticleControls(container,style,area);
+    if (style === 'gold') renderGoldSizeControl(container,area);
+    if (particleSpec) renderParticleControls(container,style,area);
     if (hasKoi && style !== 'koi') renderStrongStyle(container, mixedAppearance, area);
     orderMotionRows(container);
   }
@@ -2365,12 +2434,19 @@ themeLibrary.addEventListener('close', () => {
     if (!themeLibrary.open) clearThemeGallery();
   });
 });
+function playFullPreview() {
+  // Stop any in-progress section scroll without moving the editor.
+  configurationContent.scrollTo({top: configurationContent.scrollTop, behavior: 'instant'});
+  switchPreview('page');
+}
+
 for (const button of previewButtons) {
   button.addEventListener('click', () => {
     const target = button.dataset.preview;
+    if (target === 'page') return playFullPreview();
     if (target === mode) togglePlayback();
     else switchPreview(target);
-    if (target !== 'page' && playing) revealZone(target);
+    if (playing) revealZone(target);
   });
 }
 
@@ -2396,7 +2472,6 @@ for (const button of mobilePanelButtons) {
   button.addEventListener('click', () => selectMobilePanel(button));
 }
 function togglePlayback() {
-  clearFrameInspection();
   if (position >= visibleDuration(playbackPlan())) position = 0;
   setPlaying(!playing);
 }
@@ -2414,27 +2489,34 @@ function motionSnapshot() {
     return areas.map((area) => {
       const zone = zones[area];
       const { color, strongStyle, speed = 1 } = themeAppearance(area);
+      const blendMode = motionBlendMode(zone.style, area, strongStyle);
       return {
         area,
         theme: zone.style,
         color,
         duration: durationFor(area),
         strongStyle,
-        blendMode: motionBlendMode(zone.style, area, strongStyle),
+        blendMode,
+        foreground: foregroundHero(zone.style, area),
         snow: { values: { ...zone.snow.values }, appearance: snowAppearance(area) },
         videoSource: zone.style === 'snow' ? null : new URL(preview[area].source, location.href).href,
         buffer: preview[area].buffer,
         goldScale: zone.goldScale,
         goldText: customGoldText(area),
         koi: customKoi(area),
-        particles: particleSettings(zone.style),
+        particles: particleSettings(area),
         speed,
       };
     });
 }
 
+function invalidMotionInput() {
+  return motionConfiguration.querySelector('input[aria-invalid="true"]');
+}
+
+// The exporter captures the idle button label when it binds its handlers.
 const syncDownloads = window.bindFestivalMotionExport({
-  invalid: () => Boolean(motionConfiguration.querySelector('input[aria-describedby="gold-text-feedback"][aria-invalid="true"]')),
+  invalid: () => Boolean(invalidMotionInput()),
   scene,
   artwork: image,
   tracks: preview,
@@ -2442,15 +2524,13 @@ const syncDownloads = window.bindFestivalMotionExport({
 });
 seek.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
-  clearFrameInspection();
   if (playing) setPlaying(false);
 });
 seek.addEventListener('input', () => {
-  clearFrameInspection();
   position = Number(seek.value);
   setPlaying(false);
 });
-function bindImageUpload({ zone, input, thumbnail, label, status, image, mirror, replacementLabel, onApply }) {
+function bindImageUpload({ zone, input, thumbnail, label, status, image, replacementLabel, onApply }) {
   let currentUrl;
   let revision = 0;
 
@@ -2458,7 +2538,6 @@ function bindImageUpload({ zone, input, thumbnail, label, status, image, mirror,
     if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = url;
     image.src = url;
-    if (mirror) mirror.src = image.src;
     thumbnail.hidden = false;
     thumbnail.src = url;
     zone.classList.add('has-asset');
@@ -2519,15 +2598,25 @@ function initializeMaterialConfiguration() {
     selectMobilePanel(mobileChecksButton);
     mobileChecksButton.focus({ preventScroll: true });
   });
+  let editorPreview;
   function showSidePanel(materialsActive, animate = true) {
     festivalSurface.dataset.configuration = materialsActive ? 'materials' : 'motion';
-    byId('festival-playback').hidden = materialsActive;
+    // Materials share the transport, but always preview the full sequence.
+    byId('festival-playback').inert = materialsActive;
     byId('festival-downloads').hidden = false;
-    festivalSurface.querySelector('.motion-transport').hidden = materialsActive;
     checksPanel.hidden = !materialsActive;
     clearPreviewHighlight(true);
-    if (materialsActive) setPlaying(false);
-    else if (animate) paint();
+    if (materialsActive) {
+      editorPreview = { mode, position, pendingMotionPreview };
+      switchPreview('page', false);
+    } else if (editorPreview) {
+      pendingMotionPreview = editorPreview.pendingMotionPreview;
+      mode = editorPreview.mode;
+      position = editorPreview.position;
+      updateHandoffMarker(playbackPlan());
+      setPlaying(false);
+      editorPreview = undefined;
+    }
     mobileChecksButton.hidden = !materialsActive;
     if (!materialsActive && festivalSurface.dataset.mobilePanel === 'checks') {
       selectMobilePanel(mobileConfigurationButton);
@@ -2587,7 +2676,7 @@ function initializeMaterialConfiguration() {
     replacementLabel: '更换品牌主图', onApply: materialChecks.setArtwork,
   });
 
-  for (const [index, card] of [...scene.querySelectorAll('.festival-showcase-card')].slice(0, 3).entries()) {
+  for (const [index, card] of scene.querySelectorAll('.festival-showcase-card').entries()) {
     const product = '商品 ' + (index + 1);
     const section = el('section', 'product-material');
     const zone = el('label', 'upload workbench-card-upload');
@@ -2607,22 +2696,21 @@ function initializeMaterialConfiguration() {
     title.placeholder = '商品标题';
     title.maxLength = 12;
     title.setAttribute('aria-label', product + '标题');
-    for (const group of [scene.querySelector('.festival-brand-info'), linkCopyLayer]) {
-      const caption = group.querySelectorAll('.festival-showcase-card span')[index];
-      const text = caption.lastChild;
-      const original = text.textContent;
-      title.addEventListener('input', () => { text.textContent = title.value.trim() || original; });
-    }
+    const text = card.querySelector('span').lastChild;
+    const original = text.textContent;
+    title.addEventListener('input', () => { text.textContent = title.value.trim() || original; });
     const status = el('p', 'form-message');
     status.setAttribute('role', 'status');
     section.append(zone, title, status);
     byId('product-materials').append(section);
     const image = card.querySelector('img');
-    const matchingImage = linkCopyLayer.querySelectorAll('.festival-showcase-card > img')[index];
-    bindImageUpload({ zone, input, thumbnail, label, status, image, mirror: matchingImage,
+    bindImageUpload({ zone, input, thumbnail, label, status, image,
       replacementLabel: '更换商品图片', onApply: (url) => materialChecks.setCard(index, url) });
   }
 
+  byId('material-colors').addEventListener('focusin', () => {
+    if (playing) setPlaying(false);
+  });
   const materialColors = [
     { label: '顶部渐变色', property: '--festival-header-color' },
     { label: '底部渐变色', property: '--festival-brand-background' },
@@ -2650,11 +2738,10 @@ function initializeMaterialConfiguration() {
   }
 
   const materialTextLink = byId('material-text-link');
-  const linkTitles = scene.querySelectorAll('.festival-topic-link-title');
-  const defaultLinkTitle = linkTitles[0].textContent;
+  const linkTitle = scene.querySelector('.festival-topic-link-title');
+  const defaultLinkTitle = linkTitle.textContent;
   materialTextLink.addEventListener('input', () => {
-    const title = materialTextLink.value.trim() || defaultLinkTitle;
-    for (const target of linkTitles) target.textContent = title;
+    linkTitle.textContent = materialTextLink.value.trim() || defaultLinkTitle;
   });
 }
 
@@ -2668,18 +2755,19 @@ function fitPhoneScene() {
 
 new ResizeObserver(fitPhoneScene).observe(screen);
 fitPhoneScene();
-const workbenchParams = new URLSearchParams(location.search);
 if (window !== window.top && workbenchParams.get('embed') === '1') {
-  document.body.style.paddingTop = '0';
-  document.documentElement.style.setProperty('--festival-shell-height', '74px');
   window.addEventListener('festival-hide', () => {
+    // Keep the editor state, but never reopen a stale dialog on re-entry.
+    for (const dialog of [...document.querySelectorAll('dialog[open]')].reverse()) {
+      dialog.close('leave');
+    }
     setPlaying(false);
     cancelThumbnailPreviews();
     clearPreviewHighlight(true);
     document.querySelectorAll('video').forEach(video => video.pause());
   });
 }
-// Each theme keeps its own settings for the lifetime of this editor.
+// Capture the platform defaults before applying any example or user selection.
 const defaults = structuredClone(themeSettings);
 const resetButtons = new Map();
 // Whole themes and short panels always use their natural scroll range.
@@ -2776,10 +2864,15 @@ function sectionChanges(scope, reset = false) {
       if (key === 'text' || (!together && (key === 'strongStyle' || (key === 'speed' && bothVideo())))) continue;
       check(themeSettings[theme],key,initial);
     }
-    if (theme === 'gold') for (const a of areas) if (zones[a].style === 'gold') check(zones[a],'goldScale',1);
     if (theme === 'koi') for (const [key,initial] of Object.entries(fishDefaults)) check(koiSettings,key,initial);
   }
   if (!global && theme === 'spark') check(sparkSelection,area,'original');
+  if (!global && regionalSettings[theme]) {
+    for (const [key, initial] of Object.entries(regionalDefaults[theme])) {
+      check(regionalSettings[theme][area],key,initial);
+    }
+    if (theme === 'gold') check(zone,'goldScale',1);
+  }
   if (!global && area === 'hero' && theme === 'koi') {
     for (const [key,initial] of Object.entries(paperDefaults)) check(koiSettings,key,initial);
   }
@@ -2788,7 +2881,13 @@ function sectionChanges(scope, reset = false) {
     for (const key of Object.keys(zone.snow.values)) check(zone.snow.values,key,snow.parameters[key]?.initial);
   }
   if (!global && area === 'hero') {
-    if (theme === 'gold') check(sharedGold,'text',defaultGoldText);
+    if (theme === 'gold') {
+      check(sharedGold,'text',defaultGoldText);
+      if (invalidGoldText !== null) {
+        changed = true;
+        if (reset) invalidGoldText = null;
+      }
+    }
     if (theme === 'celebration' && (celebrationPreset !== celebrationPresets[0] || celebrationPrompt)) {
       changed = true;
       if (reset) { celebrationPrompt = ''; celebrationPreset = celebrationPresets[0]; }
@@ -2801,11 +2900,17 @@ function syncResets() {
 }
 for (const scope of ['shared-theme', ...areas]) {
   const title = byId(scope + '-settings').querySelector('h2');
-  const button = el('button','text-button motion-color-reset zone-reset','恢复默认');
+  const button = el('button','text-button motion-color-reset zone-reset');
+  const tip = el('span', 'zone-reset-tip', '恢复默认');
+  tip.setAttribute('role', 'tooltip');
+  button.append(tip);
+  button.addEventListener('pointerenter', placeMotionTips);
+  button.addEventListener('focus', placeMotionTips);
   button.type = 'button';
   button.setAttribute('aria-label',title.textContent + '恢复默认');
   button.hidden = true;
-  title.after(button);
+  const headingEnd = byId(scope + '-theme-name') ?? title;
+  headingEnd.after(button);
   resetButtons.set(scope,button);
   button.onclick = () => {
     const zone = title.parentElement.parentElement;
@@ -2831,9 +2936,12 @@ if (exampleTheme === 'spark') {
     if (sparkPaths.some(([id]) => id === path)) sparkSelection[area] = path;
   }
   setTheme('spark');
-} else if (Object.hasOwn(particles.specs,exampleTheme)) {
-  if (particles.specs[exampleTheme].cards.some(([id]) => id === exampleVariant)) {
-    themeSettings[exampleTheme].variant = exampleVariant;
+} else if (exampleTheme === 'celebration' || Object.hasOwn(particles.specs, exampleTheme)) {
+  for (const area of areas) {
+    const variant = workbenchParams.get(area) ?? exampleVariant;
+    if (particles.specFor(exampleTheme, area)?.cards.some(([id]) => id === variant)) {
+      regionalSettings[exampleTheme][area].variant = variant;
+    }
   }
   setTheme(exampleTheme);
 }

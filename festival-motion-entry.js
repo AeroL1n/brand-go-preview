@@ -38,6 +38,25 @@
     window.dispatchEvent(new CustomEvent('brand-go:select-brand-style', { detail: { style } }));
   }
 
+  // Use the dialog's own backdrop across the whole viewport. Only the
+  // currently displayed frame can take precedence over the host navigation.
+  let lockedNav = null;
+  function syncModalLayer() {
+    const stage = app.querySelector('.domain-stage');
+    const frame = stage?.querySelector('iframe[data-festival-panel]:not([hidden])');
+    const open = !!frame?.contentDocument?.querySelector('dialog[open]');
+    stage?.toggleAttribute('data-festival-modal', open);
+    const nav = open ? app.querySelector('.brand-navbar') : null;
+    if (lockedNav && lockedNav !== nav) {
+      lockedNav.inert = false;
+      lockedNav = null;
+    }
+    if (nav && !nav.inert) {
+      nav.inert = true;
+      lockedNav = nav;
+    }
+  }
+
   // Keep one workbench per layout beside the other cached domain views.
   function getPanel(key) {
     const stage = app.querySelector('.domain-stage');
@@ -49,14 +68,35 @@
     panel.title = routes[key].title;
     panel.hidden = true;
     const url = new URL(workbenchUrl);
-    url.searchParams.set('v', 'single-nav-2');
+    url.searchParams.set('v', 'reset-tip-5');
     url.searchParams.set('layout', routes[key].layout);
     url.searchParams.set('embed', '1');
     panel.src = url.href;
     // Install delegation before the sidebar is parsed, not after all media load.
-    const bindDirectory = () => panel.contentDocument?.addEventListener('click', leaveForStyle);
-    panel.addEventListener('festival-document-ready', bindDirectory);
-    panel.addEventListener('load', bindDirectory);
+    const modalObserver = new MutationObserver(records => {
+      // Let the same backdrop finish fading over both the header and the content.
+      // Recheck the current route on completion in case another dialog opened.
+      const closing = records.find(({ target }) => target.matches('dialog:not([open])'));
+      if (closing && !panel.hidden && !panel.contentDocument.querySelector('dialog[open]')) {
+        const transitions = closing.target.getAnimations().filter(a => a.transitionProperty);
+        if (transitions.length) {
+          Promise.allSettled(transitions.map(a => a.finished)).then(syncModalLayer);
+          return;
+        }
+      }
+      syncModalLayer();
+    });
+    const bindDocument = () => {
+      modalObserver.disconnect();
+      const doc = panel.contentDocument;
+      if (doc) {
+        doc.addEventListener('click', leaveForStyle);
+        modalObserver.observe(doc, { subtree: true, attributeFilter: ['open'] });
+      }
+      syncModalLayer();
+    };
+    panel.addEventListener('festival-document-ready', bindDocument);
+    panel.addEventListener('load', bindDocument);
     stage.append(panel);
     return panel;
   }
@@ -75,6 +115,7 @@
       frame.hidden = frame !== panel;
     }
     stage.toggleAttribute('data-festival-active', !!panel);
+    syncModalLayer();
     if (panel) stage.scrollTop = 0;
   }
 
@@ -175,6 +216,10 @@
   }
 
   function connectEntries() {
+    // Keep the homepage and logo reachable when a bare visit opens the editor.
+    for (const home of app.querySelectorAll('.brand-navbar a.brand-wordmark, .brand-navbar a.brand-nav-link')) {
+      if (home.href === new URL('./', document.baseURI).href) home.href = './?view=home#top';
+    }
     if (location.search.includes('festival=') && !app.querySelector('[data-festival-active]')) showRoute();
     connectPreviewCard();
     connectBrandEntry(document);
