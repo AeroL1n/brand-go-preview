@@ -25,14 +25,22 @@ jobs:
           cat site.zip.00{1..9} > /tmp/brand-go.zip
           echo '0040d18de86d7a1ea955d2d12c230c0d9025e9784bb5820cbebcc3443473ab20  /tmp/brand-go.zip' | sha256sum -c -
           unzip -q /tmp/brand-go.zip -d public
-          echo 'f9481fb0b9f0549e0820d13aa82e658595e41a4bbac61d7183123e0862b1a4f6  index.html' | sha256sum -c -
+          echo 'ab7e54a5e514f2c2824c667d64b687e84f0164094c6dc2d5cfea3e0ed041499c  index.html' | sha256sum -c -
           cp index.html public/index.html
-          echo 'cb7b5d6bb754130115f5235dc952bab34672b365ea08c3772ddf8158edd0dec2  festival-motion-entry.js' | sha256sum -c -
-          cp festival-motion-entry.js public/brandgo-assets/festival-motion-entry.js
-          echo '1944c10c2f3891ece37cda538a5c1e511110554059c32408823a21642179ebdd  festival-motion-workbench.js' | sha256sum -c -
-          cp festival-motion-workbench.js public/brandgo-assets/festival-motion-workbench.js
-          echo '5634cc02ea65b84803032e975882cd2e9e1c3a5d8ebccdceeb2c7ab0914d5a8c  festival-motion-workbench.html' | sha256sum -c -
+          echo '89753e6e890de33d6cbb5b84c0cd232812fa70ed053b08b188924e170ccc823e  festival-motion-workbench.html' | sha256sum -c -
           cp festival-motion-workbench.html public/festival-motion-workbench.html
+          echo 'bd43ecb1b22026b0e446cb697b9d986f61ebc61780c20cdf1c16a28a689ada55  festival-motion-entry.js' | sha256sum -c -
+          cp festival-motion-entry.js public/brandgo-assets/festival-motion-entry.js
+          echo '4b89cb04e945c2dfdb8fef00a3d9422d9ec55bae7f6144aab36a9a0c22929b98  festival-motion-workbench.js' | sha256sum -c -
+          cp festival-motion-workbench.js public/brandgo-assets/festival-motion-workbench.js
+          echo '339a6f0e10e04e90b20c7461cc72c302cba2a8f381450b0601f74dc5875f2b6b  festival-motion-workbench.css' | sha256sum -c -
+          cp festival-motion-workbench.css public/brandgo-assets/festival-motion-workbench.css
+          echo '6eaed389a81bb8385dbe9f0d9c23c99ec6e03cb66a3e64744336e95eef6f8b6f  festival-ai-preview.css' | sha256sum -c -
+          cp festival-ai-preview.css public/brandgo-assets/festival-ai-preview.css
+          echo '14a1293bc9b3c2ed138edc513f91f16b7d68460ad1065cb9f334792e6f819f5c  snowflow-renderer.js' | sha256sum -c -
+          cp snowflow-renderer.js public/brandgo-assets/festival-effects/snowflow-renderer.js
+          echo '78bbff644116214c8516badeecc748a0362e8e2a92809674d1a46b9c288fcf22  festive-particles.js' | sha256sum -c -
+          cp festive-particles.js public/brandgo-assets/festival-effects/festive-particles.js
           echo 'dfb7f73c117b0ca0db0f476b7e5d52c7c84201338d210e317f4d362809185d4a  renderer.js' | sha256sum -c -
           cp renderer.js public/brandgo-assets/festival-effects/koi/renderer.js
           test -s public/index.html
@@ -44,3 +52,4 @@ jobs:
           path: public
       - id: deployment
         uses: actions/deploy-pages@v4
+
