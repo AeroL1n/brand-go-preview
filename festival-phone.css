@@ -1,0 +1,186 @@
+/* Figma 1134:1610. Compose the 393 × 852 phone scene at its native size. */
+.festival-phone-scene {
+  --festival-notes-top: 525px;
+  --festival-link-motion-top: 385px;
+  --festival-header-color: #183149;
+  --festival-brand-background: #274d74;
+  --festival-artwork-top: 106px;
+  --festival-artwork-height: 178px;
+  --festival-search-cover-bottom: 150px;
+  --festival-account-top: 252px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 393px;
+  height: 852px;
+  overflow: hidden;
+  border-radius: 32px 32px 0 0;
+  transform: scale(var(--phone-preview-scale, 1));
+  transform-origin: top left;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-synthesis: none;
+  color: #fff;
+  background: linear-gradient(#fff var(--festival-notes-top), var(--festival-brand-background) var(--festival-notes-top));
+}
+.festival-phone-scene img { display: block; }
+.festival-brand-artwork {
+  position: absolute;
+  inset: var(--festival-artwork-top) 0 auto;
+  width: 393px;
+  height: var(--festival-artwork-height);
+  object-fit: cover;
+}
+.festival-safety-mask {
+  position: absolute;
+  z-index: 10;
+  inset: var(--festival-artwork-top) 0 auto;
+  height: var(--festival-artwork-height);
+  pointer-events: none;
+}
+.festival-safety-mask::before,
+.festival-safety-mask::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  background: rgba(230, 88, 56, .26);
+}
+.festival-safety-mask::before {
+  top: 0;
+  height: calc(var(--festival-search-cover-bottom) - var(--festival-artwork-top));
+  border-bottom: 1px dashed #f48a71;
+}
+.festival-safety-mask::after {
+  bottom: 0;
+  height: calc(var(--festival-artwork-top) + var(--festival-artwork-height) - var(--festival-account-top));
+  border-top: 1px dashed #f48a71;
+}
+.festival-search-header {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  background: linear-gradient(180.09deg, var(--festival-header-color) 70.582%, color-mix(in srgb, var(--festival-header-color) 75%, transparent) 85.188%, transparent 99.795%);
+  color: #ffffffd6;
+}
+.festival-status-bar {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 16px 14px;
+  font: 590 17px/22px system-ui, sans-serif;
+}
+.festival-status-bar > span,
+.festival-status-levels {
+  display: flex;
+  justify-content: center;
+  width: 103.5px;
+}
+.festival-status-levels {
+  align-items: center;
+  height: 22px;
+  padding-top: 1px;
+}
+.festival-search-row { display: flex; align-items: center; gap: 6px; padding: 4px 16px 4px 16px; }
+.festival-search-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 16px;
+  padding: 0 16px;
+  background: #ffffff14;
+  font-size: 15px;
+  line-height: 22px;
+}
+.festival-search-field > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.festival-search-divider { position: relative; width: 0; height: 12px; }
+.festival-search-divider > img { position: absolute; left: -.25px; top: -.25px; }
+.festival-search-tabs { position: relative; display: flex; align-items: stretch; height: 44px; padding: 0 4px; font-size: 16px; line-height: 24px; }
+.festival-search-tabs > span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.festival-search-tabs > .selected { color: white; font-weight: 500; }
+.festival-search-tabs > .selected::after {
+  content: "";
+  position: absolute;
+  inset: 36px auto auto 14px;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background: white;
+}
+.festival-search-tabs > .festival-search-assistant { position: absolute; left: 310px; top: 11px; gap: 2px; padding: 0; font-size: 15px; line-height: 22px; }
+.festival-assistant-icon { display: grid; width: 20px; height: 20px; place-items: center; }
+.festival-search-tabs > .festival-tabs-divider { position: absolute; left: 288px; top: 6px; }
+.festival-brand-info {
+  position: absolute;
+  z-index: 2;
+  inset: var(--festival-account-top) 0 calc(100% - var(--festival-notes-top));
+  background: linear-gradient(179.903deg, transparent .12121%, var(--festival-brand-background) 10.246%);
+}
+.festival-brand-account { display: flex; align-items: center; gap: 8px; height: 72px; padding: 12px 15px; }
+.festival-brand-avatar { border: .5px solid #ffffff12; border-radius: 50%; width: 48px; height: 48px; }
+.festival-brand-byline { flex: 1; min-width: 0; }
+.festival-brand-byline > div { display: flex; gap: 2px; align-items: center; font-size: 14px; font-weight: 500; line-height: 20px; color: #ffffffd6; }
+.festival-brand-byline p { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: #ffffff8f; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.festival-brand-byline i { display: inline-block; width: .5px; height: 8px; background: #ffffff29; }
+.festival-follow { display: grid; place-items: center; width: 63px; height: 28px; border-radius: 14px; background: white; color: #000; font-size: 13px; font-weight: 500; line-height: 20px; }
+.festival-showcase { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 16px; }
+.festival-showcase-card { position: relative; height: 116px; overflow: hidden; border-radius: 6px; }
+.festival-showcase-card > img { position: absolute; width: 111.51%; height: 119.65%; left: -6.13%; top: -10.75%; }
+.festival-showcase-card > span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  background: linear-gradient(180deg, #0000 1px, rgb(0 0 0 / 65%) calc(100% + 1px));
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.festival-topic-link {
+  margin: 12px 16px 0;
+  padding: 7.5px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  border: .5px solid #ffffff12;
+  color: #000c;
+  background: linear-gradient(90deg, #e4f5fe, #a0dffe);
+  font-size: 12px;
+}
+.festival-topic-link > img { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; }
+.festival-topic-link > div { flex: 1; min-width: 0; }
+.festival-topic-link > div strong { font-size: 13px; line-height: 20px; font-weight: 500; }
+.festival-topic-link-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.festival-topic-link > strong { margin-left: 4px; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+.festival-topic-link p { margin-top: 2px; color: rgb(0 0 0 / 62%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 18px; }
+.festival-ad-label { margin: 5px 0 0 16px; padding: 0 2px; display: block; width: fit-content; color: #ffffff9e; background: #3030341a; border-radius: 2px; font-size: 8px; line-height: 10px; }
+/* Keep the rounded feed card above the ad (2), motion and glow (3), below guides (10). */
+.festival-notes { position: absolute; z-index: 6; inset: var(--festival-notes-top) 0 0; overflow: hidden; border-radius: 12px 12px 0 0; background: #fff; color: #252525; }
+.festival-note-tags { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; white-space: nowrap; font-size: 14px; }
+.festival-note-tags > * { padding: 4px 10px; border-radius: 4px; background: #3030340d; color: #737373; font-weight: 400; line-height: 20px; }
+.festival-note-tags > strong { color: #262626; }
+.festival-note-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 5px; gap: 5px; }
+.festival-note-column { min-width: 0; display: grid; gap: 5px; align-content: start; }
+.festival-note { border-radius: 4px; overflow: hidden; background: white; font-size: 14px; line-height: 20px; }
+.festival-note-cover { position: relative; aspect-ratio: 1; overflow: hidden; }
+.festival-note-cover.portrait { aspect-ratio: 3 / 4; }
+.festival-note-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.festival-note-content { display: grid; gap: 8px; padding: 10px; }
+.festival-note-content.with-recommendation { gap: 4px; }
+.festival-note-following { display: flex; align-items: center; gap: 2px; color: #777; font-size: 11px; line-height: 14px; }
+.festival-note-meta { display: flex; align-items: center; gap: 2px; color: #666; white-space: nowrap; font-size: 11px; line-height: 18px; }
+.festival-note-meta > img:first-child { width: 18px; height: 18px; border-radius: 50%; }
+.festival-note-meta > span { flex: 1; margin-inline: 3px 8px; overflow: hidden; text-overflow: ellipsis; }
+

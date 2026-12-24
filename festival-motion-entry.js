@@ -68,7 +68,7 @@
     panel.title = routes[key].title;
     panel.hidden = true;
     const url = new URL(workbenchUrl);
-    url.searchParams.set('v', 'reset-tip-5');
+    url.searchParams.set('v', 'sync-20261224-10');
     url.searchParams.set('layout', routes[key].layout);
     url.searchParams.set('embed', '1');
     panel.src = url.href;

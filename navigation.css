@@ -1,0 +1,109 @@
+/* Figma 874:1122; preserve the separately requested IP/hard-ad destinations. */
+.brand-navbar[data-v-0cf55aad] { height:74px; padding:0 48px 1px; background:transparent; border-bottom:1px solid transparent; gap:0; }
+.brand-navbar .brand-wordmark[data-v-0cf55aad], .brand-navbar .brand-wordmark img { width:152px!important; min-width:152px!important; height:24px!important; line-height:24px; }
+.brand-navbar .brand-nav-links[data-v-0cf55aad] { margin-left:88px!important; padding-left:0!important; gap:48px!important; flex:1!important; min-width:0; overflow-x:auto; padding-bottom:12px; padding-top:12px; scrollbar-width:none; }
+.brand-navbar .brand-nav-link[data-v-0cf55aad] { font:500 16px/24px 'PingFang SC',-apple-system,BlinkMacSystemFont,sans-serif; height:20px; color:rgba(0,0,0,.45); }
+.brand-navbar .brand-nav-link[data-v-0cf55aad]:after { width:75%; height:2px; top:27px; border-radius:30px; background:rgba(0,0,0,.8); }
+.brand-navbar .brand-nav-link[aria-current=page]:after { transform:translateX(-50%) scaleX(1); }
+.brand-navbar .brandgo-platform-user { margin-left:48px; flex:none; min-width:0; max-width:180px; height:32px; padding:0 16px; font:500 14px/22px 'PingFang SC',-apple-system,BlinkMacSystemFont,sans-serif; }
+.brand-navbar .brandgo-platform-user.is-authenticated { height:28px; padding:0; border:0; gap:10px; color:rgba(0,0,0,.85); }
+.brand-navbar .brandgo-platform-avatar { width:28px; height:28px; }
+.brand-navbar .brandgo-platform-user-name { max-width:140px; }
+@media(max-width:1450px) {
+ .brand-navbar[data-v-0cf55aad] { padding-left:24px; padding-right:24px; }
+ .brand-navbar .brand-nav-links[data-v-0cf55aad] { margin-left:40px!important; gap:24px!important; }
+ .brand-navbar .brandgo-platform-user { margin-left:24px; }
+}
+@media(max-width:1100px) {
+ .brand-navbar .brand-nav-links[data-v-0cf55aad] { margin-left:24px!important; gap:20px!important; }
+ .brand-navbar .brandgo-platform-user { margin-left:20px; max-width:140px; }
+}
+@media(max-width:800px) {
+ .brand-navbar[data-v-0cf55aad] { padding-left:16px; padding-right:16px; }
+ .brand-navbar .brandgo-platform-user.is-authenticated .brandgo-platform-user-name { display:none; }
+ .brand-navbar .brandgo-platform-user { margin-left:16px; }
+}
+/* Hidden sign-in layer 874:1108 and actual rendered avatar geometry. */
+.brand-navbar .brandgo-platform-user:not(.is-authenticated) { box-sizing:border-box; width:102px; height:33px; padding:0; border:.5px solid rgba(0,0,0,.2); border-radius:9999px; background:transparent; color:rgba(0,0,0,.8); font-size:16px; line-height:24px; }
+.brand-navbar .brandgo-platform-user.is-authenticated { height:32px; }
+.brand-navbar .brandgo-platform-avatar { width:32px; height:32px; }
+
+/* One navigation surface on every route: clear at top, blur after scrolling. */
+html.brandgo-review .brand-navbar {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html.brandgo-review[data-nav-immersive="false"] .brand-app { background:#f5f5f5!important; }
+/* All three workbenches share the page canvas beneath the transparent navbar. */
+html.brandgo-review[data-nav-workbench="true"] .brand-app { background:#fafafa!important; }
+html.brandgo-review[data-nav-immersive="true"] .brand-app {
+  background:linear-gradient(#eefbf7 0%,#dcfaec 100%);
+}
+html.brandgo-review[data-nav-immersive="true"] .brand-app .domain-stage,
+html.brandgo-review[data-nav-immersive="true"] :is(.style-center-page,.ai-tools-page) { background:transparent!important; }
+html.brandgo-review[data-nav-scrolled="true"] .brand-navbar {
+  background:transparent!important;
+  backdrop-filter:blur(20px)!important;
+  -webkit-backdrop-filter:blur(20px)!important;
+}
+/* Center the complete tab group against the viewport with equal side tracks. */
+html.brandgo-review .brand-navbar {
+ display:grid!important;grid-template-columns:152px minmax(0,1fr) 152px!important;
+ column-gap:24px!important;
+}
+html.brandgo-review .brand-navbar .brand-nav-links {
+ margin:0!important;padding:12px 0!important;min-width:0!important;
+ display:flex!important;justify-content:safe center!important;
+ gap:clamp(12px,2vw,32px)!important;overflow-x:auto!important;
+}
+html.brandgo-review .brand-navbar .brand-nav-link {
+ font-size:16px!important;line-height:20px!important;font-weight:500!important;
+ text-align:center!important;white-space:nowrap!important;flex-shrink:0!important;
+}
+html.brandgo-review .brand-navbar .brandgo-platform-user {
+ margin-left:0!important;justify-self:end!important;max-width:152px!important;
+}
+@media(max-width:1100px){
+ html.brandgo-review .brand-navbar{column-gap:12px!important;}
+ html.brandgo-review .brand-navbar .brand-nav-links{gap:12px!important;}
+}
+
+/* Hard-box canvas must also continue behind the transparent navigation. */
+html.brandgo-review[data-hard-workbench="true"] .brand-app {
+ background:#fafafa!important;
+}
+
+/* Match the IP workbench panel dividers without changing navigation height. */
+html.brandgo-review[data-ip-workbench="true"] .brand-navbar {
+ box-shadow:inset 0 -1px 0 #00000014!important;
+}
+
+/* The shell owns navigation. Each workbench keeps its own scroll and media state. */
+/* Keep the header visible through the frame. A modal raises the entire
+   embedded viewport so the browser paints a single, uninterrupted backdrop. */
+html.brandgo-review .brand-app .domain-stage[data-festival-active] {
+  background: transparent !important;
+}
+.domain-stage[data-festival-active][data-festival-modal] {
+  position: relative;
+  z-index: 100000;
+}
+.domain-stage > iframe[data-festival-panel] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  background: transparent;
+}
+.domain-stage[data-festival-active] > :not([data-festival-panel]),
+.domain-stage > iframe[data-festival-panel][hidden],
+html:has(.domain-stage[data-festival-active]) :is(#bg-feedback-root, #brandgo-annotate-view) {
+  display: none !important;
+}
+html.brandgo-review .brand-app:has(.domain-stage[data-festival-active]) {
+  background: #fafafa !important;
+}
