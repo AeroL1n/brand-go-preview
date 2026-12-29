@@ -35,10 +35,12 @@ jobs:
           cp festive-particles.js public/brandgo-assets/festival-effects/festive-particles.js
           cp renderer.js public/brandgo-assets/festival-effects/koi/renderer.js
           cp navigation.css festival-phone.css festival-material-checks.js public/brandgo-assets/
+          cp festival-motion-library.js festival-motion-entry.css festival-motion-export.js workbench-controls.js more_b.svg festival-upload-details.svg public/brandgo-assets/
+          cp brandgo-navigation.js public/
           test -s public/index.html
           test -s public/festival-motion-workbench.html
-          test "$(find public -type f | wc -l)" -eq 771
-          test "$(wc -l < site.sha256)" -eq 771
+          test "$(find public -type f | wc -l)" -eq 775
+          test "$(wc -l < site.sha256)" -eq 775
           (cd public && sha256sum --strict --quiet -c ../site.sha256)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
