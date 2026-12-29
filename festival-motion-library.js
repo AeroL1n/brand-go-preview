@@ -1129,9 +1129,7 @@ function createMotionLibrary() {
     frames.push(end);
     playMove(grid,tile,frames,duration,0,layer,easing);
   }
-  // At a line break, carry the outgoing still to the edge of the row as the
-  // live card enters the next row. Both follow the same curve as their peers.
-  function leaveRow(grid,tile,rect,dx,dy,step,duration) {
+  function cardStill(tile) {
     const still = tile.cloneNode(true);
     still.querySelectorAll('svg,video,.motion-more,#motion-menu').forEach(node => node.remove());
     still.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
@@ -1148,6 +1146,61 @@ function createMotionLibrary() {
     });
     still.inert = true;
     still.setAttribute('aria-hidden','true');
+    return still;
+  }
+  // Cross-fade the previous slot over its final content. Only the deleted
+  // surface scales. No row travel, including at a wrap or a scroll limit.
+  function fadeDeletedSlots(before,after,pane,viewport) {
+    const duration = 180;
+    const layer = el('div',themeGallery.className+' motion-departure');
+    layer.inert = true;
+    layer.setAttribute('aria-hidden','true');
+    layer.style.top = pane.scrollTop+'px';
+    const visible = rect => rect.bottom > viewport.top && rect.top < viewport.bottom;
+    const stationary = (a,b) => a && b && Math.abs(a.left-b.left)+Math.abs(a.top-b.top) < .5;
+    for (const [id,{tile,rect,opacity}] of before) {
+      const next = after.get(id);
+      if (!visible(rect) || stationary(rect,next?.rect)) continue;
+      // Reuse the deleted card (including its live canvas and SVG filters).
+      // Survivors are already in their final slots under the old surface.
+      const still = next ? cardStill(tile) : tile;
+      if (!next) {
+        still.firstElementChild.removeAttribute('data-personal');
+        still.firstElementChild.removeAttribute('data-region-source');
+        if (still.contains(menu)) document.body.append(menu);
+      }
+      Object.assign(still.style,{position:'absolute',left:rect.left-viewport.left+'px',
+        top:rect.top-viewport.top+'px',width:rect.width+'px',height:rect.height+'px',
+        opacity:String(opacity),transformOrigin:'center'});
+      layer.append(still);
+    }
+    if (layer.childElementCount) {
+      pane.append(layer);
+      for (const node of layer.children) {
+        if (cardRecords.has(node)) playMove(themeGallery,node,
+          [{transform:'scale(1)'},{transform:'scale(.96)'}],duration,0,node,'ease-in');
+        const caption = node.querySelector('.personal-caption');
+        if (caption) {
+          caption.style.opacity = '0';
+          playMove(themeGallery,caption,[{opacity:1},{opacity:0}],80);
+        }
+      }
+      playMove(themeGallery,layer,[{opacity:1},{opacity:0}],duration,0,layer,'ease-in-out');
+    }
+    // Prevent two titles from being readable at once. The new opaque
+    // card under the fading surface keeps similar covers from flashing.
+    for (const [id,{tile,rect}] of after) {
+      if (!visible(rect) || stationary(before.get(id)?.rect,rect)) continue;
+      const label = tile.querySelector('.personal-caption');
+      if (label) playMove(themeGallery,label,[{opacity:0},{opacity:1}],100,80);
+    }
+    const empty = themeGallery.querySelector('.motion-empty');
+    if (empty) playMove(themeGallery,empty,[{opacity:0},{opacity:1}],110,70);
+  }
+  // At a line break, carry the outgoing still to the edge of the row as the
+  // live card enters the next row. Both follow the same curve as their peers.
+  function leaveRow(grid,tile,rect,dx,dy,step,duration) {
+    const still = cardStill(tile);
     still.classList.add('motion-row-edge');
     Object.assign(still.style,{position:'absolute',left:rect.left+dx+'px',top:rect.top+dy+'px',
       width:rect.width+'px',height:rect.height+'px'});
@@ -1226,6 +1279,10 @@ function createMotionLibrary() {
     const scroll = pane.scrollTop - startScroll + offset;
     const scrolling = Math.abs(scroll) > 1;
     const removed = [...before.keys()].filter(id => !after.has(id));
+    if (grid === themeGallery && removed.length) {
+      fadeDeletedSlots(before,after,pane,viewport);
+      return;
+    }
     const duration = removed.length && !quick ? 320 : 380;
     const sidebar = grid === personalGrid;
     const deleting = removed.length > 0;

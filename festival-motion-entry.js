@@ -68,7 +68,7 @@
     panel.title = routes[key].title;
     panel.hidden = true;
     const url = new URL(workbenchUrl);
-    url.searchParams.set('v', 'workbench-1229-36');
+    url.searchParams.set('v', 'dialog-1229-1');
     url.searchParams.set('layout', routes[key].layout);
     url.searchParams.set('embed', '1');
     panel.src = url.href;
