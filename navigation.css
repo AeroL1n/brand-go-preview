@@ -80,30 +80,3 @@ html.brandgo-review[data-hard-workbench="true"] .brand-app {
 html.brandgo-review[data-ip-workbench="true"] .brand-navbar {
  box-shadow:inset 0 -1px 0 #00000014!important;
 }
-
-/* The shell owns navigation. Each workbench keeps its own scroll and media state. */
-/* Keep the header visible through the frame. A modal raises the entire
-   embedded viewport so the browser paints a single, uninterrupted backdrop. */
-html.brandgo-review .brand-app .domain-stage[data-festival-active] {
-  background: transparent !important;
-}
-.domain-stage[data-festival-active][data-festival-modal] {
-  position: relative;
-  z-index: 100000;
-}
-.domain-stage > iframe[data-festival-panel] {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100dvh;
-  border: 0;
-  background: transparent;
-}
-.domain-stage[data-festival-active] > :not([data-festival-panel]),
-.domain-stage > iframe[data-festival-panel][hidden],
-html:has(.domain-stage[data-festival-active]) :is(#bg-feedback-root, #brandgo-annotate-view) {
-  display: none !important;
-}
-html.brandgo-review .brand-app:has(.domain-stage[data-festival-active]) {
-  background: #fafafa !important;
-}

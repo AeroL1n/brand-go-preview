@@ -25,25 +25,26 @@
   <title>节日动效制作 · BRAND GO</title>
   <link rel="shortcut icon" type="image/x-icon" href="./favicon.ico">
   <link rel="stylesheet" href="./brandgo-navigation.css">
-  <link rel="stylesheet" href="./brandgo-assets/navigation.css?v=sync-20261224-10">
+  <link rel="stylesheet" href="./brandgo-assets/navigation.css?v=v44-1229-36">
   <link rel="stylesheet" href="./brandgo-assets/workbench-controls.css">
   <link rel="stylesheet" href="./brandgo-assets/workbench-option-card.css">
   <link rel="stylesheet" href="./brandgo-assets/material.css">
   <link rel="stylesheet" href="./brandgo-assets/workbench-consistency.css">
-  <link rel="stylesheet" data-brandgo-preview-skin href="./brandgo-assets/festival-motion-workbench.css?v=motion-review-1">
+  <link rel="stylesheet" data-brandgo-preview-skin href="./brandgo-assets/festival-motion-workbench.css?v=v44-1229-36">
   <link rel="stylesheet" href="./brandgo-assets/festival-phone.css?v=sync-20261224-10">
-  <link rel="stylesheet" href="./brandgo-assets/festival-ai-preview.css?v=theme-ring-9">
-  <script src="./brandgo-navigation.js" defer></script>
+  <link rel="stylesheet" href="./brandgo-assets/festival-ai-preview.css?v=v44-1229-36">
+  <script src="./brandgo-navigation.js?v=v44-1229-36" defer></script>
   <script src="./style-center-mr-links.js" defer></script>
   <script src="./brandgo-assets/festival-effects/snowflow-renderer.js?v=snow-density-1" defer></script>
   <script src="./brandgo-assets/festival-effects/motion-color.js?v=ae-themes-v3" defer></script>
   <script src="./brandgo-assets/festival-effects/koi/renderer.js?v=koi-split-1" defer></script>
   <script src="./brandgo-assets/festival-effects/gold-text-renderer.js?v=gold-paths-v1" defer></script>
-  <script src="./brandgo-assets/workbench-controls.js" defer></script>
-  <script src="./brandgo-assets/festival-effects/festive-particles.js?v=full-preview-1" defer></script>
-  <script src="./brandgo-assets/festival-motion-export.js?v=link-contact-2" defer></script>
+  <script src="./brandgo-assets/workbench-controls.js?v=v44-1229-36" defer></script>
+  <script src="./brandgo-assets/festival-effects/festive-particles.js?v=v44-1229-36" defer></script>
+  <script src="./brandgo-assets/festival-motion-export.js?v=v44-1229-36" defer></script>
   <script src="./brandgo-assets/festival-material-checks.js?v=sync-20261224-10" defer></script>
-  <script src="./brandgo-assets/festival-motion-workbench.js?v=segment-first-1" defer></script>
+  <script src="./brandgo-assets/festival-motion-library.js?v=v44-1229-36" defer></script>
+  <script src="./brandgo-assets/festival-motion-workbench.js?v=v44-1229-36" defer></script>
 </head>
 <body>
   <template id="standalone-navigation">
@@ -95,13 +96,19 @@
           <button type="button" data-mobile-panel-target="checks" aria-controls="festival-checks" aria-pressed="false" hidden>检查</button>
         </div>
       </div>
-      <aside class="festival-library workbench-scrollbar" id="festival-library" aria-labelledby="festival-library-title" hidden>
-        <div class="festival-library-header">
-          <h2 id="festival-library-title">整套主题</h2>
-          <button type="button" class="text-button workbench-text-action festival-library-upload" aria-haspopup="dialog"
-            aria-controls="motion-upload">上传动效</button>
-        </div>
-        <div class="festival-library-grid" id="festival-library-grid" data-motion-card-style="b"></div>
+      <aside class="festival-library workbench-scrollbar" id="festival-library" aria-label="动效库" hidden>
+        <section aria-labelledby="festival-library-title">
+          <div class="festival-library-header">
+            <h2 id="festival-library-title">官方动效</h2>
+            <button type="button" class="text-button workbench-text-action festival-library-upload" aria-haspopup="dialog"
+              aria-controls="motion-upload" aria-describedby="motion-upload-help-text">上传动效</button>
+          </div>
+          <div class="festival-library-grid" id="festival-library-grid" data-motion-card-style="b"></div>
+        </section>
+        <section id="personal-library" aria-labelledby="personal-library-title" hidden>
+          <h2 id="personal-library-title">个人动效</h2>
+          <div class="festival-library-grid" id="personal-library-grid" data-motion-card-style="b"></div>
+        </section>
       </aside>
       <div class="creative-surface">
         <section class="configuration" id="festival-configuration" aria-labelledby="config-title">
@@ -112,13 +119,16 @@
               if (document.documentElement.hasAttribute('data-festival-ai')) {
                 document.querySelector('[data-festival-workbench]').dataset.layout = 'two';
                 document.getElementById('festival-library').hidden = false;
-                document.querySelector('.brand-nav-link[aria-current]').removeAttribute('aria-current');
-                document.querySelector('.brand-nav-link[href$="#ai-tools"]').setAttribute('aria-current', 'page');
+                if (!document.documentElement.hasAttribute('data-festival-embedded')) {
+                  document.querySelector('.brand-nav-link[aria-current]').removeAttribute('aria-current');
+                  document.querySelector('.brand-nav-link[href$="#ai-tools"]').setAttribute('aria-current', 'page');
+                }
               } else {
                 document.getElementById('config-title').textContent = '节日氛围品专';
               }
             </script>
             <a class="configuration-mr-link" data-workbench-mr="节日氛围品专" target="_blank" rel="noopener noreferrer" hidden>MR文档</a>
+            <span id="motion-draft-status" role="status" hidden></span>
           </div>
           <div class="configuration-card">
             <div class="segmented configuration-mode" role="group" aria-label="配置方式">
@@ -127,19 +137,27 @@
             </div>
             <div class="configuration-content workbench-scrollbar" data-motion-card-style="b">
               <div id="motion-configuration">
+              <div id="motion-empty-state" class="motion-empty" role="status" hidden>
+                <h3>暂无可用的官方动效</h3>
+                <p class="subtle">请选择个人动效或上传动效。</p>
+              </div>
               <section id="manual-configuration" class="motion-zones" aria-label="动效参数">
                 <div class="overall-motion-card">
                   <section class="theme-picker" id="page-theme-picker" aria-labelledby="theme-title">
                     <div class="theme-section-head">
-                      <h2 id="theme-title">整套主题</h2>
-                      <button type="button" class="theme-browse" id="page-theme-change" data-theme-scope="page" aria-haspopup="dialog">查看全部</button>
+                      <h2 id="theme-title">动效主题</h2>
+                      <button type="button" class="theme-browse" id="page-theme-change" data-theme-scope="page" aria-haspopup="dialog">动效库</button>
                     </div>
                     <div class="theme-current-row">
                       <div class="theme-current" id="page-theme-current"></div>
-                      <button class="button motion-upload-trigger workbench-card-upload" id="open-motion-upload" type="button"
-                        aria-haspopup="dialog" aria-controls="motion-upload">
-                        <span class="workbench-card-upload-label">上传动效</span>
-                      </button>
+                      <div class="motion-upload-card">
+                        <button class="button motion-upload-trigger workbench-card-upload" id="open-motion-upload" type="button"
+                          aria-haspopup="dialog" aria-controls="motion-upload" aria-describedby="motion-upload-help-text">
+                          <span class="workbench-card-upload-label">上传动效</span>
+                        </button>
+                        <button class="motion-upload-help" type="button" aria-label="上传动效说明" aria-describedby="motion-upload-help-text"></button>
+                        <span class="motion-upload-tip" role="tooltip" id="motion-upload-help-text">需同时上传顶部和底部动效，保存至「个人动效」后可与官方动效自由搭配。</span>
+                      </div>
                     </div>
                   </section>
                   <section class="motion-zone shared-theme-settings" id="shared-theme-settings" aria-labelledby="shared-theme-title" hidden>
@@ -208,6 +226,10 @@
                 </section>
                 <button class="button" type="button" id="festival-run-checks" disabled>智能检查</button>
               </div>
+            </div>
+            <div class="motion-actions" id="motion-actions">
+              <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="save-motion" disabled>保存动效</button>
+              <button type="button" class="text-button workbench-text-action" id="save-motion-as" hidden>另存副本</button>
             </div>
           </div>
         </section>
@@ -378,6 +400,10 @@
               <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="export-assets">导出素材</button>
             </div>
             <div class="preview-feedback">
+              <div id="motion-output-notice" hidden>
+                <span role="status"></span>
+                <button type="button" class="text-button workbench-text-action"></button>
+              </div>
               <p class="form-message" id="preview-media-error" role="status" data-error hidden></p>
             </div>
           </div>
@@ -391,10 +417,10 @@
         <section id="festival-downloads" class="festival-tool-group" aria-labelledby="festival-downloads-title">
           <h2 id="festival-downloads-title">导出与投放</h2>
           <div class="festival-download-row">
-            <div><h3>预览视频</h3><p id="download-page-info">完整页面效果 · MP4</p></div>
+            <div><h3>预览视频</h3><p id="download-page-info">完整预览视频 · MP4</p></div>
           </div>
           <div class="festival-download-row">
-            <div><h3>动效素材</h3><p id="download-assets-info">顶部及底部动效 · ZIP</p></div>
+            <div><h3>动效素材</h3><p id="download-assets-info">顶部与底部动效 · ZIP</p></div>
           </div>
         </section>
         <section class="checks" id="festival-checks" aria-labelledby="festival-checks-title" data-active="false" hidden>
@@ -406,9 +432,12 @@
     </div>
   </main>
 
-  <dialog id="theme-library" class="theme-library" closedby="any" aria-labelledby="theme-library-title">
+  <dialog id="theme-library" class="theme-library" closedby="any" aria-label="动效库">
     <header class="theme-library-header">
-      <h2 id="theme-library-title">选择动效主题</h2>
+      <div class="source-toggle motion-sources" role="tablist" aria-label="动效来源">
+            <button type="button" class="source-btn active" role="tab" aria-selected="true" value="official">官方动效</button>
+            <button type="button" class="source-btn" role="tab" aria-selected="false" tabindex="-1" value="personal">个人动效</button>
+          </div>
       <form method="dialog">
         <button class="theme-library-close" aria-label="关闭主题弹窗" autofocus>
           <img src="./brandgo-assets/theme-library-close.svg" alt="">
@@ -419,24 +448,32 @@
       <div class="theme-library-grid" id="theme-library-grid"></div>
     </div>
   </dialog>
-  <dialog id="theme-switch-confirm" class="theme-library" closedby="any"
-    aria-labelledby="theme-switch-title" aria-describedby="theme-switch-message">
+  <dialog id="motion-confirm" class="theme-library" closedby="any" aria-labelledby="motion-confirm-title" aria-describedby="motion-description">
     <header class="theme-library-header">
-      <h2 id="theme-switch-title"></h2>
-      <form method="dialog">
-        <button class="theme-library-close" aria-label="关闭切换确认" value="cancel">
-          <img src="./brandgo-assets/theme-library-close.svg" alt="">
-        </button>
-      </form>
+      <h2 id="motion-confirm-title"></h2>
+      <button type="button" class="theme-library-close" id="motion-confirm-close" aria-label="关闭" autofocus>
+        <img src="./brandgo-assets/theme-library-close.svg" alt="">
+      </button>
     </header>
-    <div class="theme-library-results workbench-scrollbar">
-      <p id="theme-switch-message"></p>
-      <form method="dialog" class="theme-switch-actions">
-        <button class="workbench-preview-action workbench-preview-action-secondary" value="cancel" autofocus>取消</button>
-        <button class="workbench-preview-action" value="apply">确认切换</button>
-      </form>
-    </div>
+    <form class="theme-library-results" data-festival-workbench id="motion-confirm-form" novalidate>
+      <p id="motion-description"></p>
+      <input type="text" class="workbench-card-copy" id="motion-name" autocomplete="off" aria-label="动效名称" placeholder="请输入动效名称" aria-describedby="motion-error">
+      <p id="motion-error" class="form-message" data-error role="alert"></p>
+      <div class="motion-actions">
+        <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="motion-decline"></button>
+        <button type="submit" class="workbench-preview-action" id="motion-accept"></button>
+      </div>
+    </form>
   </dialog>
+  <div id="motion-menu" popover="auto" role="group" aria-label="个人动效操作">
+    <button type="button" value="rename">重命名</button>
+    <button type="button" value="copy">创建副本</button>
+    <button type="button" value="delete">删除</button>
+  </div>
+  <div id="motion-toast" class="ai-tools-toast" role="status" hidden>
+    <span class="ai-tools-toast__icon" aria-hidden="true">✓</span><span></span>
+  </div>
+  <p id="motion-library-error" class="form-message" data-error role="alert"></p>
   <dialog id="motion-upload" class="theme-library motion-upload-dialog" closedby="any"
     aria-labelledby="motion-upload-title" aria-describedby="motion-upload-note">
     <header class="theme-library-header">
@@ -447,12 +484,16 @@
         </button>
       </form>
     </header>
-    <div class="theme-library-results workbench-scrollbar">
-      <p class="subtle motion-upload-note" id="motion-upload-note">选择顶部或底部的动效视频（如 MP4、WebM），可在此预览。</p>
+    <form class="theme-library-results workbench-scrollbar" data-festival-workbench id="upload-motion-form" novalidate>
+      <label class="upload-motion-name" for="upload-motion-name">动效名称
+        <input class="workbench-card-copy" id="upload-motion-name" autocomplete="off" aria-describedby="upload-motion-error" placeholder="请输入动效名称">
+      </label>
+      <p class="form-message" role="alert" id="upload-motion-error" data-error></p>
+      <p class="subtle motion-upload-note" id="motion-upload-note">顶部和底部动效均需上传，每段不超过 5 秒。</p>
       <div class="motion-upload-slots">
         <section class="motion-upload-slot workbench-option-card" aria-labelledby="upload-hero-title">
           <h3 id="upload-hero-title">顶部动效</h3>
-          <video controls muted playsinline preload="metadata" aria-label="顶部动效文件预览" hidden></video>
+          <video muted playsinline preload="metadata" aria-label="顶部动效文件预览" hidden></video>
           <div class="motion-upload-actions">
             <label class="button upload motion-upload-select">
               <span>选择视频</span>
@@ -464,7 +505,7 @@
         </section>
         <section class="motion-upload-slot workbench-option-card" aria-labelledby="upload-link-title">
           <h3 id="upload-link-title">底部动效</h3>
-          <video controls muted playsinline preload="metadata" aria-label="底部动效文件预览" hidden></video>
+          <video muted playsinline preload="metadata" aria-label="底部动效文件预览" hidden></video>
           <div class="motion-upload-actions">
             <label class="button upload motion-upload-select">
               <span>选择视频</span>
@@ -475,10 +516,15 @@
           <p class="form-message" role="status"></p>
         </section>
       </div>
-    </div>
+      <div class="motion-actions">
+        <button type="button" class="workbench-preview-action workbench-preview-action-secondary" id="upload-motion-cancel">取消</button>
+        <button type="submit" class="workbench-preview-action" id="upload-motion-save" disabled>保存到个人动效</button>
+      </div>
+    </form>
   </dialog>
   <svg class="motion-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs id="motion-filter-defs"></defs>
+    <filter id="upload-icon-opacity"><feComponentTransfer><feFuncA type="linear" slope="1.25"/></feComponentTransfer></filter>
   </svg>
 </body>
 </html>
