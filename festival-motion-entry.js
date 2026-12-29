@@ -68,7 +68,7 @@
     panel.title = routes[key].title;
     panel.hidden = true;
     const url = new URL(workbenchUrl);
-    url.searchParams.set('v', 'sync-20261224-10');
+    url.searchParams.set('v', 'workbench-1229-36');
     url.searchParams.set('layout', routes[key].layout);
     url.searchParams.set('embed', '1');
     panel.src = url.href;
@@ -112,7 +112,9 @@
       if (frame !== panel && !frame.hidden) {
         frame.contentWindow.dispatchEvent(new Event('festival-hide'));
       }
+      const returning = frame === panel && frame.hidden;
       frame.hidden = frame !== panel;
+      if (returning) frame.contentWindow.dispatchEvent(new Event('festival-show'));
     }
     stage.toggleAttribute('data-festival-active', !!panel);
     syncModalLayer();
@@ -161,19 +163,15 @@
       const title = card.querySelector('h2');
       if (title?.textContent.trim() !== '氛围粒子动画 AI 生成') continue;
 
-      const status = card.querySelector('.ai-tool-card__flag');
-      if (!status) continue;
-
+      card.querySelector('.ai-tool-card__flag')?.remove();
       const link = document.createElement('a');
-      for (const { name, value } of status.attributes) link.setAttribute(name, value);
-      link.style.textDecoration = 'none';
       link.href = routeUrl('ai').href;
-      link.textContent = '开始制作';
-      link.setAttribute('aria-label', '开始制作节日动效');
-      title.textContent = '节日动效制作';
+      link.style.color = 'inherit';
+      link.style.textDecoration = 'none';
+      link.textContent = '节日动效制作';
+      title.replaceChildren(link);
       card.querySelector('.ai-tool-card__body > p').textContent = '选择节日主题，调整动效并预览导出。';
       card.querySelector('.ai-tool-card__tags > span').textContent = '动效模板';
-      status.replaceWith(link);
       card.classList.remove('is-coming');
       warmPanel(card, 'ai');
       card.addEventListener('click', (event) => {
@@ -216,10 +214,6 @@
   }
 
   function connectEntries() {
-    // Keep the homepage and logo reachable when a bare visit opens the editor.
-    for (const home of app.querySelectorAll('.brand-navbar a.brand-wordmark, .brand-navbar a.brand-nav-link')) {
-      if (home.href === new URL('./', document.baseURI).href) home.href = './?view=home#top';
-    }
     if (location.search.includes('festival=') && !app.querySelector('[data-festival-active]')) showRoute();
     connectPreviewCard();
     connectBrandEntry(document);

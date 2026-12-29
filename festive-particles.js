@@ -26,7 +26,8 @@ window.festivalParticles = (() => {
     if (theme === 'celebration') return area === 'link' ? specs.celebrationTextless : null;
     return specs[theme];
   }
-  function settings(theme, state, area) {
+  function settings(theme, state, area, caption) {
+    if (theme === 'celebration' && area === 'hero' && caption?.custom) return {caption:caption.text};
     if (!specFor(theme, area)) return null;
     const {variant,amount,extent} = state;
     return variant === 'classic' && amount === 1 && extent === 100 ? null : {variant,amount,extent};
@@ -225,9 +226,9 @@ window.festivalParticles = (() => {
   // initial explosion, gravity bends the willow tips, and embers decay in place.
   function shells(c,t,h,opt) {
     const willow=opt.variant==='willow', glitter=opt.variant==='star';
-    const blooms=[[.18,.4,1.05,1],[.82,.38,1.28,.94],[.49,.61,1.56,.74],
+    const blooms=opt.caption ? [[.105,.46,1.05,.58],[.895,.44,1.23,.62]] : [[.18,.4,1.05,1],[.82,.38,1.28,.94],[.49,.61,1.56,.74],
       [.335,.28,1.89,.51],[.665,.29,2.03,.59],[.05,.68,1.65,.48],[.94,.65,2.25,.44]];
-    const total=[2,5,7][opt.amount];
+    const total=opt.caption ? 2 : [2,5,7][opt.amount];
     for(let j=0;j<total;j++){
       const [fx,fy,start,size]=blooms[j];
       const X=786*fx, Y=h*(fy-(willow ? .06:0));
@@ -341,6 +342,51 @@ window.festivalParticles = (() => {
       }
     }
   }
+  // Cache glyphs, not frames. Scrubbing, personal cards and exports share the same layout.
+  const greetings = new Map();
+  function greeting(text) {
+    if (greetings.has(text)) return greetings.get(text);
+    const mask = document.createElement('canvas');
+    mask.width=480; mask.height=180;
+    const ctx=mask.getContext('2d', {willReadFrequently:true});
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.font='600 112px "Songti SC","STSong",serif';
+    const size=min(112, Math.floor(112*456/max(1,ctx.measureText(text).width)));
+    ctx.font='600 '+max(1,size)+'px "Songti SC","STSong",serif';
+    ctx.fillStyle='#ffebbd';
+    ctx.fillText(text,240,94,456);
+    const pixels=ctx.getImageData(0,0,480,180).data;
+    const points=[];
+    for(let y=1;y<180;y+=2) for(let x=1;x<480;x+=2) {
+      const k=y*480+x;
+      if (pixels[k*4+3]>80 && rand(k)>.28) points.push([x-240,y-90,k]);
+    }
+    if (greetings.size>=8) greetings.delete(greetings.keys().next().value);
+    const result={mask,points};
+    greetings.set(text,result);
+    return result;
+  }
+  function drawGreeting(c,t,text) {
+    const {mask,points}=greeting(text);
+    const alpha=ease((t-.65)*1.6)*ease((3.8-t)*1.7);
+    if (!alpha) return;
+    c.globalAlpha=.8*alpha;
+    c.shadowColor='#ffcb72';
+    c.shadowBlur=7;
+    c.drawImage(mask,153,90);
+    c.shadowBlur=0;
+    for(const [x,y,k] of points) {
+      const gather=1-ease((t-.28-rand(k+1)*.42)*1.45);
+      const drift=ease((t-2.8-rand(k+2)*.45)*1.35);
+      const X=393+x*(1-gather)+(rand(k+3)-.5)*drift*148;
+      const Y=180+y*(1-gather)+gather*146+drift*(rand(k+4)*200-85);
+      const pulse=.54+.46*sin(k+7*t);
+      const intensity=(1-gather)*(1-drift)*(.36+.64*pulse);
+      light(c,dot,X,Y,2.1+rand(k+6)*2,intensity);
+      if (k%37===0) light(c,star,X,Y,7+pulse*7,intensity*pulse);
+    }
+  }
   function draw(canvas,theme,area,seconds,opt){
     const h=area==='hero'?360:250;
     const duration = area === 'hero' || theme === 'celebrationTextless' || theme === 'celebration' ? 4 : 2.5;
@@ -360,7 +406,10 @@ window.festivalParticles = (() => {
       c.globalCompositeOperation='lighter';
       c.lineCap='round';
       if(theme==='fireworks') fountains(c,fuseFor(area,opt.variant) ? seconds : t,h,opt,area);
-      else shells(c,t,h,opt);
+      else if (opt.caption) {
+        shells(c,t,h,{caption:opt.caption,extent:100});
+        drawGreeting(c,t,opt.caption);
+      } else shells(c,t,h,opt);
     }
     c.restore();
   }
